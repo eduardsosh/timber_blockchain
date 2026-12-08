@@ -61,7 +61,7 @@ Skills: willing to learn Solidity; the most logic-heavy package.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
 - **Thu:** `ChainLedger` batch methods + `events()` (read logs); `scripts/gas_report` — gas per business step for the paper's results section.
 
-### WP3 — Supply-chain UI · owner: _TBD_ · Wed → Thu
+### WP3 — Supply-chain UI · owner: **Kristiāns** · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
 Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md),
 [ADR-0009](decisions/0009-wp3-ui-conventions.md)); the Thursday items remain.
