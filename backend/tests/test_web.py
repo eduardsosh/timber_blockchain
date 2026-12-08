@@ -1,19 +1,6 @@
-"""Smoke tests for the web app on the fake ledger."""
+"""Smoke tests for the web app on the fake ledger (`client` fixture: conftest.py)."""
 
 from __future__ import annotations
-
-import pytest
-from fastapi.testclient import TestClient
-
-
-@pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setenv("LEDGER", "fake")
-    monkeypatch.setenv("SEED", "1")
-    from app.main import create_app
-
-    with TestClient(create_app()) as c:
-        yield c
 
 
 def test_redirects_to_login(client):
