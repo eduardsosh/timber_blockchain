@@ -71,17 +71,37 @@ class Plot:
 
 @dataclass(frozen=True)
 class Permit:
+    """A State Forest Service felling permit covering one or more plots (felling sites).
+    planned_volumes[i] / used_volumes[i] belong to plot_ids[i] (ADR-0009)."""
+
     id: int
     harvester: str
     plot_ids: list[int]
-    allowed_volume: int
-    used_volume: int
+    planned_volumes: list[int]
+    used_volumes: list[int]
     valid_until: int
     doc_hash: str
 
+    def _index(self, plot_id: int) -> int:
+        try:
+            return self.plot_ids.index(plot_id)
+        except ValueError:
+            raise LedgerError("PlotNotInPermit", permitId=self.id, plotId=plot_id) from None
+
+    def planned(self, plot_id: int) -> int:
+        return self.planned_volumes[self._index(plot_id)]
+
+    def remaining(self, plot_id: int) -> int:
+        i = self._index(plot_id)
+        return self.planned_volumes[i] - self.used_volumes[i]
+
     @property
-    def remaining_volume(self) -> int:
-        return self.allowed_volume - self.used_volume
+    def total_planned(self) -> int:
+        return sum(self.planned_volumes)
+
+    @property
+    def total_used(self) -> int:
+        return sum(self.used_volumes)
 
 
 @dataclass(frozen=True)
@@ -142,11 +162,12 @@ class LedgerService(ABC):
         actor: str,
         harvester: str,
         plot_ids: list[int],
-        allowed_volume: int,
+        planned_volumes: list[int],
         valid_until: int,
         doc_hash: str,
     ) -> int:
-        """ORACLE only. NotHarvester, EmptyPlotList, UnknownPlot, InvalidVolume. Returns id."""
+        """ORACLE only. Returns permit id. NotHarvester, EmptyPlotList, LengthMismatch,
+        UnknownPlot, DuplicatePlot, InvalidVolume, PlotAlreadyPermitted."""
 
     # ------------------------------------------------------------------ registry: reads
     @abstractmethod
@@ -174,6 +195,10 @@ class LedgerService(ABC):
     def permit_covers_plot(self, permit_id: int, plot_id: int) -> bool: ...
 
     @abstractmethod
+    def latest_permit_of(self, plot_id: int) -> int:
+        """Most recent permit id recorded for the plot, 0 if none."""
+
+    @abstractmethod
     def is_permit_valid(self, permit_id: int) -> bool: ...
 
     @abstractmethod
@@ -186,11 +211,12 @@ class LedgerService(ABC):
         actor: str,
         permit_id: int,
         plot_ids: list[int],
+        volumes: list[int],
         species: str,
-        volume: int,
         doc_hash: str,
     ) -> int:
-        """HARVESTER only. Returns token id. See contract-spec.md for the rules."""
+        """HARVESTER only. volumes[i] litres come from plot_ids[i]. Returns token id.
+        See contract-spec.md for the rules."""
 
     @abstractmethod
     def offer(self, actor: str, token_id: int, to: str) -> None: ...

@@ -18,3 +18,6 @@ in the paper's "analysis of alternatives" section).
 | [0006](0006-ledger-interface-and-fake.md) | `LedgerService` interface with in-memory fake | Accepted |
 | [0007](0007-v1-scope.md) | v1 scope | Accepted |
 | [0008](0008-one-batch-one-nft.md) | One ERC-721 token per batch, volume as attribute | Accepted |
+| [0009](0009-per-plot-planned-volume.md) | Volume cap per plot from the permit's planned volume | Accepted |
+| [0010](0010-compliance-judged-at-felling-time.md) | Plot compliance does not require a still-valid permit | Accepted |
+| [0011](0011-felling-registration-roles.md) | Owner registers plots; State Forest Service records permits | Accepted |

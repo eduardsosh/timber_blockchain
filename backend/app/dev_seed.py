@@ -51,25 +51,27 @@ def seed(ledger: LedgerService) -> dict[str, int]:
         ids[number] = ledger.record_permit(
             "oracle",
             harvester,
-            [ids[lbl] for lbl in rec.plot_labels],
-            rec.allowed_volume,
+            [ids[label] for label in rec.planned_volumes],
+            list(rec.planned_volumes.values()),
             ledger.now() + rec.valid_days * 24 * 3600,
             sha256_json({"permit": number}),
         )
+    # One truckload each: the delivery note states how much came from each plot.
+    m3 = LITRES_PER_M3
     ids["L-17"] = ledger.mint_from_permit(
         "harvester",
         ids["P-0815"],
         [ids["Plot A"], ids["Plot B"]],
+        [17 * m3, 13 * m3],
         "spruce logs",
-        30 * LITRES_PER_M3,
         sha256_json({"delivery_note": "L-17"}),
     )
     ids["L-22"] = ledger.mint_from_permit(
         "harvester",
         ids["P-0932"],
         [ids["Plot C"], ids["Plot D"]],
+        [16 * m3, 14 * m3],
         "pine logs",
-        30 * LITRES_PER_M3,
         sha256_json({"delivery_note": "L-22"}),
     )
     return ids

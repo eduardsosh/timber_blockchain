@@ -4,6 +4,11 @@ Onboarding notes for AI coding agents (and humans) working in this repository.
 
 ## What this project is
 
+> **Prototype with a real business purpose.** Every rule must make sense for actual Latvian timber
+> trade under the EUDR. When the course docs are silent, model reality (see
+> `docs/requirements.md` and ADR-0009 for how we checked the real permit process), keep it simple,
+> and record the simplification as an ADR.
+
 **Tracing Timber on the Blockchain: A Solution for EUDR** — the practical implementation for the
 course *DatZM029 Blockchain for Business (2026)*, University of Latvia, Group 11.
 
@@ -18,9 +23,11 @@ Prefer a small, working, well-tested end-to-end flow over breadth.
 
 ## Domain model (the business process)
 
-1. **Felling registration** — forest owner/harvester registers a plot (geolocation polygon) and a
-   felling permit (issued by the State Forest Service). The plot is checked against the
-   **31 Dec 2020 deforestation cut-off** using satellite data.
+1. **Felling registration** — the forest owner registers a plot (= a felling site, *cirsma*, with
+   its geolocation polygon). The State Forest Service (mock oracle) records the felling permit
+   (*apliecinājums*): its plots, the **planned volume per plot** and the harvester holding the
+   cutting rights. The plot is checked against the **31 Dec 2020 deforestation cut-off** using
+   satellite data (mock oracle). See ADR-0009/0011.
 2. **Log batches** — each truckload is registered as a batch: species, volume (m³), origin plots.
    **Each batch is a unique token.**
 3. **Custody transfer** — a batch changes holder only when the sender **offers** and the receiver
@@ -33,12 +40,13 @@ Prefer a small, working, well-tested end-to-end flow over breadth.
 
 ### Smart-contract rules (invariants — must be enforced on-chain and covered by tests)
 
-- Only a registered harvester with a **valid permit** can create log batches, and only **up to the
-  permitted volume** for that permit.
+- Only the harvester named on a **valid permit** can create log batches, stating the volume taken
+  from each plot; each must fit **that plot's remaining planned volume** (ADR-0009 — a plausibility
+  check against inventory data, not a legal cap).
 - Transfers are **two-step** (offer → accept); the holder cannot push a batch onto someone unilaterally.
 - Split/merge/transform must **conserve volume** (out ≤ in) and **propagate origin plots**.
-- A batch is **EUDR-ready** only if *every* origin plot has geolocation, a valid permit, and a
-  passed deforestation check.
+- A batch is **EUDR-ready** only if *every* origin plot has geolocation, a permit (valid **at
+  felling time**, ADR-0010), and a passed deforestation check.
 - Consumed batches are **retired** and can no longer be transferred or transformed.
 
 ### On-chain vs off-chain
@@ -54,8 +62,9 @@ Prefer a small, working, well-tested end-to-end flow over breadth.
 
 ### Example scenario (use for seeds, tests and the demo)
 
-Plots A, B (permit P-0815) → log token **L-17** (spruce, 30 m³); plots C, D (permit P-0932) → log
-token **L-22** (pine, 30 m³). Both move harvester → haulier → sawmill (offer + accept). Sawmill
+Permit P-0815 covers plots A (20 m³ planned) and B (15 m³); P-0932 covers C (18 m³) and D (16 m³).
+Log token **L-17** (spruce, 17 m³ from A + 13 m³ from B = 30 m³); **L-22** (pine, 16 m³ from C +
+14 m³ from D = 30 m³). Both move harvester → haulier → sawmill (offer + accept). Sawmill
 saws them into **S-45** (sawn boards, 33 m³, parents L-17 + L-22, origin plots A–D), then splits
 S-45 into **E-1** (20 m³) and **E-2** (13 m³), transferred to the exporter. E-1 and E-2 are
 EUDR-ready.
@@ -74,11 +83,14 @@ EUDR-ready.
 
 | Need | Read |
 |---|---|
+| **What we must satisfy, and where each requirement is implemented/tested** | `docs/requirements.md` |
 | Setup, run, test, where code goes | `docs/development.md` |
 | Components, data model, flows | `docs/architecture.md` |
 | **Exact contract functions, rules, error names, events, demo accounts** | `docs/contract-spec.md` (source of truth) |
 | Who does what, by when | `docs/work-plan.md` |
 | Why a choice was made | `docs/decisions/` (ADRs) |
+| Process diagrams (as-is / to-be / use cases) | `docs/process-models.md` |
+| Metrics for the paper, course concepts | `docs/evaluation.md` |
 | Git/PR rules, style | `CONTRIBUTING.md` |
 
 ## Repository layout
@@ -112,6 +124,8 @@ scripts/                demo_scenario.py, gas report
 
 ## Rules for agents
 
+- **Before changing behaviour, check `docs/requirements.md`.** If your change affects a row
+  (requirement, rule, DDS field), update the row and add an ADR. Never silently drop a requirement.
 - `docs/contract-spec.md` is the contract between work packages. If you change an interface,
   update the spec, the Solidity interface, `backend/app/ledger/base.py` and `fake.py` in the same
   change — or don't change it.

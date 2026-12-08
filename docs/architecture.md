@@ -75,8 +75,8 @@ erDiagram
 ```
 
 - **Participant** — address, display name, role (`FOREST_OWNER`, `HARVESTER`, `HAULIER`, `SAWMILL`, `EXPORTER`, `AUDITOR`, `ORACLE`, admin).
-- **Plot** — id, owner, `geoHash` (hash of the GeoJSON polygon stored off-chain), label (e.g. cadastral number).
-- **Permit** — id, harvester, plot ids, allowed volume, used volume, valid until, document hash.
+- **Plot** — a felling site (*cirsma*): id, owner, `geoHash` (hash of the GeoJSON polygon stored off-chain), label (e.g. cadastral number / compartment).
+- **Permit** — id, harvester (holder of the cutting rights), plot ids, planned volume per plot, used volume per plot, valid until, document hash. Mirrors a State Forest Service felling permit ([ADR-0009](decisions/0009-per-plot-planned-volume.md)).
 - **Check** — per plot: passed (bool), checked at, evidence hash.
 - **Batch** — token id, species, volume, holder, parents, origin plots, status (`Active`/`Retired`), document hash.
 - **Offer** — token id → recipient (at most one pending per batch).
@@ -98,7 +98,7 @@ sequenceDiagram
     H->>BE: import felling permit P-0815
     BE->>CH: oracle: recordPermit(...) [State Forest Service mock]
     H->>BE: register truckload
-    BE->>CH: mintFromPermit(permit, plots, species, volume, docHash)
+    BE->>CH: mintFromPermit(permit, plots, volumes per plot, species, docHash)
     H->>BE: hand over to haulier
     BE->>CH: offer(token, haulier)
     HL->>BE: accept

@@ -36,17 +36,31 @@ def plot(ledger: LedgerService, label: str, passed: bool = True) -> int:
     return pid
 
 
-def permit(ledger: LedgerService, plots: list[int], volume: int = 35_000, days: int = 30) -> int:
+def permit(
+    ledger: LedgerService, plots: list[int], volumes: list[int] | None = None, days: int = 30
+) -> int:
+    """Permit for `plots` with planned volume per plot (default 20 m³ each)."""
+    volumes = volumes if volumes is not None else [20_000] * len(plots)
     return ledger.record_permit(
-        "oracle", address_of("harvester"), plots, volume, ledger.now() + days * DAY, H(b"permit")
+        "oracle", address_of("harvester"), plots, volumes, ledger.now() + days * DAY, H(b"permit")
     )
 
 
-def logs(ledger: LedgerService, volume: int = 30_000) -> tuple[int, list[int], int]:
-    """Two compliant plots, a permit, and a minted log batch held by the harvester."""
+def mint(
+    ledger: LedgerService,
+    permit_id: int,
+    plots: list[int],
+    volumes: list[int],
+    actor: str = "harvester",
+) -> int:
+    return ledger.mint_from_permit(actor, permit_id, plots, volumes, "spruce logs", H(b"note"))
+
+
+def logs(ledger: LedgerService) -> tuple[int, list[int], int]:
+    """Plots A (20 m³ planned) and B (15 m³) on one permit; log batch of 17 + 13 = 30 m³."""
     a, b = plot(ledger, "Plot A"), plot(ledger, "Plot B")
-    p = permit(ledger, [a, b])
-    tid = ledger.mint_from_permit("harvester", p, [a, b], "spruce logs", volume, H(b"note"))
+    p = permit(ledger, [a, b], [20_000, 15_000])
+    tid = mint(ledger, p, [a, b], [17_000, 13_000])
     return p, [a, b], tid
 
 
@@ -116,25 +130,46 @@ def test_check_unknown_plot(ledger):
 
 def test_record_permit(ledger):
     a, b = plot(ledger, "A"), plot(ledger, "B")
-    pid = permit(ledger, [a, b], volume=35_000)
+    pid = permit(ledger, [a, b], [20_000, 15_000])
     p = ledger.get_permit(pid)
     assert p.harvester == address_of("harvester") and p.plot_ids == [a, b]
-    assert (p.allowed_volume, p.used_volume) == (35_000, 0)
+    assert (p.planned_volumes, p.used_volumes) == ([20_000, 15_000], [0, 0])
+    assert p.planned(b) == 15_000 and p.total_planned == 35_000
     assert ledger.permit_covers_plot(pid, a) and ledger.is_permit_valid(pid)
-    assert ledger.permit_count() == 1
+    assert ledger.permit_count() == 1 and ledger.latest_permit_of(a) == pid
 
 
 def test_permit_only_for_harvester(ledger):
     a = plot(ledger, "A")
     with expect_error("NotHarvester"):
         ledger.record_permit(
-            "oracle", address_of("sawmill"), [a], 1000, ledger.now() + DAY, H(b"p")
+            "oracle", address_of("sawmill"), [a], [1000], ledger.now() + DAY, H(b"p")
         )
 
 
 def test_permit_unknown_plot(ledger):
     with expect_error("UnknownPlot"):
         permit(ledger, [42])
+
+
+def test_permit_volume_per_plot_required(ledger):
+    a, b = plot(ledger, "A"), plot(ledger, "B")
+    with expect_error("LengthMismatch"):
+        permit(ledger, [a, b], [1000])
+    with expect_error("InvalidVolume"):
+        permit(ledger, [a, b], [1000, 0])
+    with expect_error("DuplicatePlot"):
+        permit(ledger, [a, a], [1000, 1000])
+
+
+def test_plot_cannot_have_two_valid_permits(ledger):
+    a = plot(ledger, "A")
+    first = permit(ledger, [a], days=1)
+    with expect_error("PlotAlreadyPermitted"):
+        permit(ledger, [a])
+    ledger.advance_time(2 * DAY)  # first permit expired -> a new one may be issued
+    second = permit(ledger, [a])
+    assert ledger.latest_permit_of(a) == second != first
 
 
 def test_permit_expires(ledger):
@@ -158,29 +193,60 @@ def test_failed_check_is_not_compliant(ledger):
     assert not ledger.is_plot_compliant(pid)
 
 
+def test_compliance_survives_permit_expiry(ledger):
+    """ADR-0010: legality is judged at felling time; stock must not become non-compliant
+    when the permit later expires."""
+    p, (a, _), tid = logs(ledger)
+    ledger.advance_time(400 * DAY)
+    assert not ledger.is_permit_valid(p)
+    assert ledger.is_plot_compliant(a) and ledger.is_eudr_ready(tid)
+
+
 # ---------------------------------------------------------------- minting
 def test_mint_log_batch(ledger):
-    p, plots, tid = logs(ledger, volume=30_000)
+    p, plots, tid = logs(ledger)
     b = ledger.get_batch(tid)
     assert (b.volume, b.origin_plots, b.parents, b.permit_id) == (30_000, plots, [], p)
     assert b.status == Status.ACTIVE and b.holder == address_of("harvester")
     assert b.pending_offer is None
-    assert ledger.get_permit(p).used_volume == 30_000
+    assert ledger.get_permit(p).used_volumes == [17_000, 13_000]
     assert ledger.is_eudr_ready(tid) and ledger.batch_count() == 1
 
 
-def test_mint_within_permitted_volume(ledger):
-    p, plots, _ = logs(ledger, volume=30_000)  # permit allows 35 000
+def test_mint_within_planned_volume_per_plot(ledger):
+    p, (a, b), _ = logs(ledger)  # remaining: A 3 000, B 2 000
     with expect_error("PermitVolumeExceeded"):
-        ledger.mint_from_permit("harvester", p, plots, "spruce logs", 5_001, H(b"n"))
-    ledger.mint_from_permit("harvester", p, plots, "spruce logs", 5_000, H(b"n"))
+        mint(ledger, p, [b], [2_001])
+    # the permit total still has 5 000 left, but B cannot supply it (anti-laundering, ADR-0009)
+    with expect_error("PermitVolumeExceeded"):
+        mint(ledger, p, [b], [5_000])
+    mint(ledger, p, [a, b], [3_000, 2_000])
+    assert ledger.get_permit(p).remaining(a) == 0
+
+
+def test_failed_mint_consumes_nothing(ledger):
+    p, (a, b), _ = logs(ledger)
+    with expect_error("PermitVolumeExceeded"):
+        mint(ledger, p, [a, b], [1_000, 9_000])
+    assert ledger.get_permit(p).used_volumes == [17_000, 13_000]
+
+
+def test_mint_volume_per_plot_required(ledger):
+    a, b = plot(ledger, "A"), plot(ledger, "B")
+    p = permit(ledger, [a, b])
+    with expect_error("LengthMismatch"):
+        mint(ledger, p, [a, b], [1000])
+    with expect_error("DuplicatePlot"):
+        mint(ledger, p, [a, a], [1000, 1000])
+    with expect_error("EmptyPlotList"):
+        mint(ledger, p, [], [])
 
 
 def test_only_harvester_mints(ledger):
     a = plot(ledger, "A")
     p = permit(ledger, [a])
     with expect_error("AccessControlUnauthorizedAccount"):
-        ledger.mint_from_permit("sawmill", p, [a], "logs", 1000, H(b"n"))
+        mint(ledger, p, [a], [1000], actor="sawmill")
 
 
 def test_only_permit_holder_mints(ledger):
@@ -188,7 +254,7 @@ def test_only_permit_holder_mints(ledger):
     a = plot(ledger, "A")
     p = permit(ledger, [a])  # issued to "harvester"
     with expect_error("NotPermitHolder"):
-        ledger.mint_from_permit("spare1", p, [a], "logs", 1000, H(b"n"))
+        mint(ledger, p, [a], [1000], actor="spare1")
 
 
 def test_mint_with_expired_permit(ledger):
@@ -196,7 +262,7 @@ def test_mint_with_expired_permit(ledger):
     p = permit(ledger, [a], days=1)
     ledger.advance_time(2 * DAY)
     with expect_error("PermitInvalid"):
-        ledger.mint_from_permit("harvester", p, [a], "logs", 1000, H(b"n"))
+        mint(ledger, p, [a], [1000])
 
 
 def test_mint_plot_not_in_permit(ledger):
@@ -204,21 +270,21 @@ def test_mint_plot_not_in_permit(ledger):
     p = permit(ledger, [a])
     permit(ledger, [b])
     with expect_error("PlotNotInPermit"):
-        ledger.mint_from_permit("harvester", p, [a, b], "logs", 1000, H(b"n"))
+        mint(ledger, p, [a, b], [1000, 1000])
 
 
 def test_mint_requires_compliant_plot(ledger):
     a = plot(ledger, "A", passed=False)
     p = permit(ledger, [a])
     with expect_error("PlotNotCompliant"):
-        ledger.mint_from_permit("harvester", p, [a], "logs", 1000, H(b"n"))
+        mint(ledger, p, [a], [1000])
 
 
 def test_mint_zero_volume(ledger):
     a = plot(ledger, "A")
     p = permit(ledger, [a])
     with expect_error("InvalidVolume"):
-        ledger.mint_from_permit("harvester", p, [a], "logs", 0, H(b"n"))
+        mint(ledger, p, [a], [0])
 
 
 # ---------------------------------------------------------------- custody
@@ -286,9 +352,9 @@ def test_new_offer_replaces_old(ledger):
 # ---------------------------------------------------------------- transform
 def _two_log_batches_at_sawmill(ledger) -> tuple[int, int, list[int]]:
     a, b, c, d = (plot(ledger, x) for x in "ABCD")
-    p1, p2 = permit(ledger, [a, b]), permit(ledger, [c, d], volume=34_000)
-    l17 = ledger.mint_from_permit("harvester", p1, [a, b], "spruce logs", 30_000, H(b"n1"))
-    l22 = ledger.mint_from_permit("harvester", p2, [c, d], "pine logs", 30_000, H(b"n2"))
+    p1, p2 = permit(ledger, [a, b], [20_000, 15_000]), permit(ledger, [c, d], [18_000, 16_000])
+    l17 = mint(ledger, p1, [a, b], [17_000, 13_000])
+    l22 = mint(ledger, p2, [c, d], [16_000, 14_000])
     for t in (l17, l22):
         hand_over(ledger, t, "harvester", "sawmill")
     return l17, l22, [a, b, c, d]
@@ -378,10 +444,10 @@ def test_eudr_ready_reflects_later_failed_check(ledger):
 def test_full_example_scenario(ledger):
     """Plots A–D → L-17, L-22 → haulier → sawmill → S-45 → E-1, E-2 → exporter (AGENTS.md)."""
     a, b, c, d = (plot(ledger, f"Plot {x}") for x in "ABCD")
-    p1 = permit(ledger, [a, b], volume=35_000)
-    p2 = permit(ledger, [c, d], volume=34_000)
-    l17 = ledger.mint_from_permit("harvester", p1, [a, b], "spruce logs", 30_000, H(b"L-17"))
-    l22 = ledger.mint_from_permit("harvester", p2, [c, d], "pine logs", 30_000, H(b"L-22"))
+    p1 = permit(ledger, [a, b], [20_000, 15_000])  # P-0815
+    p2 = permit(ledger, [c, d], [18_000, 16_000])  # P-0932
+    l17 = ledger.mint_from_permit("harvester", p1, [a, b], [17_000, 13_000], "spruce logs", H(b"1"))
+    l22 = ledger.mint_from_permit("harvester", p2, [c, d], [16_000, 14_000], "pine logs", H(b"2"))
     for t in (l17, l22):
         hand_over(ledger, t, "harvester", "haulier")
         hand_over(ledger, t, "haulier", "sawmill")
