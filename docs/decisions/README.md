@@ -18,3 +18,4 @@ in the paper's "analysis of alternatives" section).
 | [0006](0006-ledger-interface-and-fake.md) | `LedgerService` interface with in-memory fake | Accepted |
 | [0007](0007-v1-scope.md) | v1 scope | Accepted |
 | [0008](0008-one-batch-one-nft.md) | One ERC-721 token per batch, volume as attribute | Accepted |
+| [0009](0009-wp3-ui-conventions.md) | Supply-chain UI conventions; oracle triggers, permit import, document hashes | Accepted |

@@ -63,6 +63,8 @@ Skills: willing to learn Solidity; the most logic-heavy package.
 
 ### WP3 — Supply-chain UI · owner: _TBD_ · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
+Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md),
+[ADR-0009](decisions/0009-wp3-ui-conventions.md)); the Thursday items remain.
 - Dashboard per role: my batches, incoming offers, pending outgoing offers.
 - Forest owner: register plot (GeoJSON upload) and list plots with check status.
 - Harvester: list my permits (with remaining volume), mint log batch (choose plots, species, volume, delivery note).
