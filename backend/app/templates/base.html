@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TimberTrace{% endblock %} · TimberTrace</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">🌲 TimberTrace</a>
+    <nav>
+      {% for label, href in nav %}
+        <a href="{{ href }}" {% if request.url.path == href %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% if me %}
+      <form method="post" action="/logout" class="who">
+        <span>{{ me.name }} <small class="role">{{ me.role.value | replace('_', ' ') | lower }}</small></span>
+        <button type="submit" class="link">Switch user</button>
+      </form>
+    {% endif %}
+  </header>
+  {% if ledger_mode == "fake" %}
+    <div class="banner">In-memory fake ledger — no blockchain is running. Data resets on restart.</div>
+  {% endif %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

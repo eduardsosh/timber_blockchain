@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  contracts:
+    name: Contracts (Hardhat)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: contracts } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: contracts/package-lock.json }
+      - run: npm ci
+      - run: npx hardhat compile
+      - run: npx hardhat test
+
+  backend:
+    name: Backend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.10", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r backend/requirements.txt
+      - run: ruff check backend dev.py --config backend/pyproject.toml
+      - run: ruff format --check backend dev.py --config backend/pyproject.toml
+      - run: python -m pytest
+        working-directory: backend
+
+  chain-parity:
+    # Shared ledger suite against the real contracts. Activates once WP1 adds the deploy script.
+    # continue-on-error until milestone M2 (ChainLedger complete) — remove it then.
+    name: Ledger suite on Hardhat chain
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until deploy script exists
+        id: gate
+        run: test -f contracts/scripts/deploy.ts && echo "run=true" >> "$GITHUB_OUTPUT" || echo "run=false" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: contracts/package-lock.json }
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.10", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - if: steps.gate.outputs.run == 'true'
+        run: |
+          npm ci --prefix contracts
+          pip install -r backend/requirements.txt
+          (cd contracts && npx hardhat node > ../hardhat-node.log 2>&1 &)
+          for i in $(seq 1 60); do nc -z 127.0.0.1 8545 && break; sleep 1; done
+          (cd contracts && npx hardhat run scripts/deploy.ts --network localhost)
+          cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py -k chain
