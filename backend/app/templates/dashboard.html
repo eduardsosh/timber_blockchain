@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<section>
+  <h2>Offers waiting for you</h2>
+  {% if incoming %}
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>From</th></tr></thead>
+      <tbody>
+      {% for b in incoming %}
+        <tr><td>#{{ b.id }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td><td>{{ name_of(b.holder) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No pending offers.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Batches you hold</h2>
+  {% if held %}
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th><th>Status</th><th>EUDR</th></tr></thead>
+      <tbody>
+      {% for b in held %}
+        <tr>
+          <td>#{{ b.id }}</td>
+          <td>{{ b.species }}</td>
+          <td>{{ b.volume | m3 }}</td>
+          <td>{{ b.origin_plots | join(', ') }}</td>
+          <td>{{ b.status.name | lower }}{% if b.pending_offer %} · offered to {{ name_of(b.pending_offer) }}{% endif %}</td>
+          <td>{% if ready[b.id] %}<span class="badge ok">ready</span>{% else %}<span class="badge no">not ready</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">You hold no batches.</p>
+  {% endif %}
+</section>
+{% endblock %}

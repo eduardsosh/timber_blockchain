@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Choose company{% endblock %}
+{% block content %}
+<h1>Who are you?</h1>
+<p class="muted">Demo login: the server signs transactions with this company's key (custodial demo keys, ADR-0004).</p>
+<div class="cards">
+  {% for acc in choices %}
+    <form method="post" action="/login" class="card">
+      <input type="hidden" name="actor" value="{{ acc.key }}">
+      <strong>{{ acc.name }}</strong>
+      <span class="role">{{ acc.role.value | replace('_', ' ') | lower }}</span>
+      <code title="{{ acc.address }}">{{ acc.address[:10] }}…</code>
+      <button type="submit">Continue</button>
+    </form>
+  {% endfor %}
+</div>
+{% endblock %}

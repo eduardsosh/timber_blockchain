@@ -1,0 +1,49 @@
+# Course material and private reference PDFs (kept locally, never committed)
+.docs/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / Hardhat
+node_modules/
+artifacts/
+cache/
+typechain-types/
+contracts/types/
+coverage/
+coverage.json
+dist/
+build/
+
+# Local data
+*.sqlite
+*.sqlite3
+*.db
+uploads/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Generated at runtime
+backend/data/
+contracts/deployments/
+contracts/ignition/deployments/
+
+# Logs
+*.log
