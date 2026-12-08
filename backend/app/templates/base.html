@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}TimberTrace{% endblock %} · TimberTrace</title>
+  {# Let HTMX swap 4xx responses: rule violations come back as 400 with an error fragment
+     that main.py retargets into #flash (ADR-0012). #}
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"4..","swap":true,"error":true},{"code":"...","swap":false}]}'>
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
   <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
 </head>
@@ -26,6 +29,7 @@
     <div class="banner">In-memory fake ledger — no blockchain is running. Data resets on restart.</div>
   {% endif %}
   <main>
+    <div id="flash" aria-live="polite">{% include "_flash.html" %}</div>
     {% block content %}{% endblock %}
   </main>
 </body>

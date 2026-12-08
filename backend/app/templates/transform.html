@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Transform{% endblock %}
+{% block content %}
+<h1>{% if split %}Split a batch{% else %}Transform batches{% endif %}</h1>
+<p class="muted">Saw, merge or split: the selected inputs are retired and new output batches are created.
+  Outputs inherit all origin plots of the inputs; total output volume may not exceed total input volume.</p>
+
+{% if error %}{% include "_error.html" %}{% endif %}
+
+{% if not batches %}
+  <p>You hold no active batches to transform.</p>
+{% else %}
+<form id="transform-form" method="post" action="/transform" enctype="multipart/form-data" class="stack">
+  <div class="split-layout">
+    <div>
+      <section>
+        <h2>1. Inputs</h2>
+        <table>
+          <thead><tr><th></th><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th></tr></thead>
+          <tbody>
+          {% for b in batches %}
+            <tr>
+              <td><input type="checkbox" name="inputs" value="{{ b.id }}" id="in-{{ b.id }}" {% if b.id in selected %}checked{% endif %}></td>
+              <td><label for="in-{{ b.id }}">{{ m.batch_id(b) }}</label></td>
+              <td>{{ b.species }}{% if b.pending_offer %} <small class="muted">(offer to {{ name_of(b.pending_offer) }} will be cancelled)</small>{% endif %}</td>
+              <td>{{ b.volume | m3_exact }}</td>
+              <td>{{ m.plots(b.origin_plots) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>2. Outputs</h2>
+        <datalist id="output-species">{% for s in species_options %}<option value="{{ s }}">{% endfor %}</datalist>
+        <table id="outputs">
+          <thead><tr><th>Species / product</th><th>Volume (m³)</th><th></th></tr></thead>
+          <tbody>
+            {% for species, volume in rows %}{% include "_output_row.html" %}{% endfor %}
+          </tbody>
+        </table>
+        <p><button type="button" class="secondary" hx-get="/transform/output-row"
+                   hx-target="#outputs tbody" hx-swap="beforeend">+ Add output</button></p>
+      </section>
+
+      <section>
+        <h2>3. Sawing report</h2>
+        <div class="row">
+          <label>Report number
+            <input name="report_number" value="{{ report_number or '' }}" required placeholder="e.g. ZR-2026-0045">
+          </label>
+          <label>Report file (optional)
+            <input type="file" name="report_file">
+          </label>
+        </div>
+        <p class="muted small">Only the report's SHA-256 hash goes on-chain. Without a file, a generated report record is stored and hashed.</p>
+      </section>
+      <div><button type="submit">Transform</button></div>
+    </div>
+
+    <aside id="balance" aria-live="polite"
+           hx-post="/transform/balance"
+           hx-trigger="load, input from:#transform-form delay:250ms, change from:#transform-form">
+      <p class="muted">Volume balance…</p>
+    </aside>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

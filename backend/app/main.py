@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.ledger import LedgerError, create_ledger
-from app.routes import auth, dashboard
+from app.routes import auth, custody, dashboard, harvest, plots, transform
 from app.web import NotLoggedIn, render
 
 
@@ -36,7 +36,12 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(dashboard.router)
-    # WP3 / WP4: include your routers here.
+    # WP3
+    app.include_router(custody.router)
+    app.include_router(plots.router)
+    app.include_router(harvest.router)
+    app.include_router(transform.router)
+    # WP4: include your routers here.
 
     @app.exception_handler(NotLoggedIn)
     async def _not_logged_in(request: Request, exc: NotLoggedIn):
@@ -44,9 +49,14 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(LedgerError)
     async def _ledger_error(request: Request, exc: LedgerError):
-        # HTMX requests get just the error fragment; normal requests a full page.
-        template = "_error.html" if request.headers.get("HX-Request") else "error.html"
-        return render(request, template, status_code=400, error=exc)
+        # HTMX requests get just the error fragment, shown in the page's #flash region
+        # (base.html lets HTMX swap 4xx responses); normal requests get a full error page.
+        if request.headers.get("HX-Request"):
+            response = render(request, "_error.html", status_code=400, error=exc)
+            response.headers["HX-Retarget"] = "#flash"
+            response.headers["HX-Reswap"] = "innerHTML"
+            return response
+        return render(request, "error.html", status_code=400, error=exc)
 
     return app
 

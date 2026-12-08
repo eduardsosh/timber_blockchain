@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Permits{% endblock %}
+{% block content %}
+<h1>Felling permits</h1>
+
+<section>
+  {% if permits %}
+    <table>
+      <thead><tr><th>Permit</th><th>Plot (felling site)</th><th>Planned</th><th>Felled</th><th>Remaining</th><th>Valid until</th><th></th></tr></thead>
+      {% for p in permits %}
+      <tbody class="group">
+        {% for pid in p.plot_ids %}
+        <tr>
+          {% if loop.first %}
+          <td rowspan="{{ p.plot_ids | length }}">#{{ p.id }}{% if numbers[p.doc_hash] %} <small class="muted">{{ numbers[p.doc_hash] }}</small>{% endif %}</td>
+          {% endif %}
+          <td>{{ plot_label(pid) }}</td>
+          <td>{{ p.planned(pid) | m3_exact }}</td>
+          <td>{{ p.used_volumes[loop.index0] | m3_exact }}</td>
+          <td><strong>{{ p.remaining(pid) | m3_exact }}</strong></td>
+          {% if loop.first %}
+          <td rowspan="{{ p.plot_ids | length }}">{{ p.valid_until | date }} {% if not valid[p.id] %}<span class="badge no">expired</span>{% endif %}</td>
+          <td rowspan="{{ p.plot_ids | length }}" class="actions">
+            {% if valid[p.id] and p.total_planned > p.total_used %}<a class="button" href="/mint?permit={{ p.id }}">Register truckload</a>{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">You have no felling permits yet.</p>
+  {% endif %}
+  {% if permits %}
+    <p class="muted small">Planned volumes come from the forest inventory in the permit application. A truckload
+      can only be attributed to a plot up to its remaining planned volume (plausibility check against laundering).</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Import a permit</h2>
+  {% if error %}{% include "_error.html" %}{% endif %}
+  <form method="post" action="/permits/import" class="inline">
+    <input name="number" value="{{ number or '' }}" placeholder="Permit number, e.g. P-0815" list="known-permits" required>
+    <datalist id="known-permits">{% for n in known %}<option value="{{ n }}">{% endfor %}</datalist>
+    <button type="submit">Import from State Forest Service</button>
+  </form>
+  <p class="muted small">Mock oracle: the permit is looked up in a simulated State Forest Service registry and
+    recorded on the blockchain by the State Forest Service account, not by you.</p>
+</section>
+{% endblock %}
