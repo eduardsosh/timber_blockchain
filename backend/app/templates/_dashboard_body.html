@@ -1,0 +1,112 @@
+{% import "_macros.html" as m with context %}
+{% if oob_flash %}<div id="flash" aria-live="polite" hx-swap-oob="true">{% include "_flash.html" %}</div>{% endif %}
+<div id="dashboard-body">
+
+<section>
+  <h2>Offers waiting for you</h2>
+  {% if incoming %}
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th><th>From</th><th></th></tr></thead>
+      <tbody>
+      {% for b in incoming %}
+        <tr>
+          <td>{{ m.batch_id(b) }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td>
+          <td>{{ m.plots(b.origin_plots) }}</td><td>{{ name_of(b.holder) }}</td>
+          <td class="actions">
+            <form method="post" action="/batches/{{ b.id }}/accept"
+                  hx-post="/batches/{{ b.id }}/accept" hx-target="#dashboard-body" hx-swap="outerHTML">
+              <button type="submit">Accept</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No pending offers.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Batches you hold</h2>
+  {% if held %}
+    {% if can_transform %}<p><a class="button" href="/transform">Transform batches…</a></p>{% endif %}
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th><th>EUDR</th><th>Hand over to</th></tr></thead>
+      <tbody>
+      {% for b in held %}
+        <tr>
+          <td>{{ m.batch_id(b) }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td>
+          <td>{{ m.plots(b.origin_plots) }}</td><td>{{ m.eudr(ready[b.id]) }}</td>
+          <td class="actions">
+            {% if recipients %}
+            <form class="inline" method="post" action="/batches/{{ b.id }}/offer"
+                  hx-post="/batches/{{ b.id }}/offer" hx-target="#dashboard-body" hx-swap="outerHTML">
+              <select name="to" aria-label="Recipient for batch {{ b.id }}">
+                {% for p in recipients %}
+                  <option value="{{ p.address }}" {% if p.address == suggested %}selected{% endif %}>{{ p.name }} ({{ p.role.value | replace('_', ' ') | lower }})</option>
+                {% endfor %}
+              </select>
+              <button type="submit">Offer</button>
+            </form>
+            {% endif %}
+            {% if can_transform %}<a href="/transform?inputs={{ b.id }}&amp;split=1">Split</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% elif not outgoing %}
+    <p class="muted">You hold no active batches.</p>
+  {% else %}
+    <p class="muted">All your batches are offered to someone (see below).</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Your pending offers</h2>
+  {% if outgoing %}
+    <p class="muted">You still hold these until the recipient accepts.</p>
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Offered to</th><th></th></tr></thead>
+      <tbody>
+      {% for b in outgoing %}
+        <tr>
+          <td>{{ m.batch_id(b) }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td>
+          <td>{{ name_of(b.pending_offer) }} <span class="badge pending">waiting</span></td>
+          <td class="actions">
+            <form method="post" action="/batches/{{ b.id }}/cancel"
+                  hx-post="/batches/{{ b.id }}/cancel" hx-target="#dashboard-body" hx-swap="outerHTML">
+              <button type="submit" class="secondary">Cancel offer</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No outgoing offers.</p>
+  {% endif %}
+</section>
+
+{% if retired %}
+<section>
+  <details>
+    <summary>Processed batches ({{ retired | length }})</summary>
+    <p class="muted">Consumed by a transformation; retired batches can no longer move.</p>
+    <table>
+      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th></tr></thead>
+      <tbody>
+      {% for b in retired %}
+        <tr class="retired"><td>{{ m.batch_id(b) }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td><td>{{ m.plots(b.origin_plots) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endif %}
+
+{% if me.role.value == "AUDITOR" %}
+  <p class="muted">Auditors have read-only access and do not hold batches.</p>
+{% endif %}
+</div>

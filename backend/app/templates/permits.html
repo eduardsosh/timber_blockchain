@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Permits{% endblock %}
+{% block content %}
+<h1>Felling permits</h1>
+
+<section>
+  {% if permits %}
+    <table>
+      <thead><tr><th>Permit</th><th>Plots</th><th>Allowed</th><th>Used</th><th>Remaining</th><th>Valid until</th><th></th></tr></thead>
+      <tbody>
+      {% for p in permits %}
+        <tr>
+          <td>#{{ p.id }}{% if numbers[p.doc_hash] %} <small class="muted">{{ numbers[p.doc_hash] }}</small>{% endif %}</td>
+          <td>{{ m.plots(p.plot_ids) }}</td>
+          <td>{{ p.allowed_volume | m3_exact }}</td>
+          <td>{{ p.used_volume | m3_exact }}</td>
+          <td><strong>{{ p.remaining_volume | m3_exact }}</strong></td>
+          <td>{{ p.valid_until | date }} {% if not valid[p.id] %}<span class="badge no">expired</span>{% endif %}</td>
+          <td class="actions">
+            {% if valid[p.id] and p.remaining_volume > 0 %}<a class="button" href="/mint?permit={{ p.id }}">Register truckload</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">You have no felling permits yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Import a permit</h2>
+  {% if error %}{% include "_error.html" %}{% endif %}
+  <form method="post" action="/permits/import" class="inline">
+    <input name="number" value="{{ number or '' }}" placeholder="Permit number, e.g. P-0815" list="known-permits" required>
+    <datalist id="known-permits">{% for n in known %}<option value="{{ n }}">{% endfor %}</datalist>
+    <button type="submit">Import from State Forest Service</button>
+  </form>
+  <p class="muted small">Mock oracle: the permit is looked up in a simulated State Forest Service registry and
+    recorded on the blockchain by the State Forest Service account, not by you.</p>
+</section>
+{% endblock %}

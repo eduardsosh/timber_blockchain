@@ -1,0 +1,19 @@
+{# Shared bits for batch tables. #}
+{% macro batch_id(b) -%}
+  {%- set url = trace_url(b.id) -%}
+  {%- if url %}<a href="{{ url }}">#{{ b.id }}</a>{% else %}#{{ b.id }}{% endif -%}
+{%- endmacro %}
+
+{% macro plots(ids) -%}
+  {%- for pid in ids %}{{ plot_label(pid) }}{% if not loop.last %}, {% endif %}{% endfor -%}
+{%- endmacro %}
+
+{% macro eudr(ok) -%}
+  {%- if ok %}<span class="badge ok">EUDR ready</span>{% else %}<span class="badge no">not ready</span>{% endif -%}
+{%- endmacro %}
+
+{% macro check_status(plot) -%}
+  {%- if not plot.check_done %}<span class="badge pending">not checked</span>
+  {%- elif plot.check_passed %}<span class="badge ok">passed</span>
+  {%- else %}<span class="badge no">failed</span>{% endif -%}
+{%- endmacro %}

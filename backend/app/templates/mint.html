@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Register truckload{% endblock %}
+{% block content %}
+<h1>Register truckload</h1>
+<p class="muted">Creates a new log batch token from a felling permit. The volume is deducted from the permit.</p>
+
+{% if not selected %}
+  <p>You have no valid permit with remaining volume. <a href="/permits">Go to permits →</a></p>
+{% else %}
+<form method="get" action="/mint" class="inline">
+  <label>Permit
+    <select name="permit" onchange="this.form.submit()">
+      {% for p in permits %}
+        <option value="{{ p.id }}" {% if p.id == selected.id %}selected{% endif %}>#{{ p.id }}{% if numbers[p.doc_hash] %} {{ numbers[p.doc_hash] }}{% endif %} — {{ p.remaining_volume | m3_exact }} remaining</option>
+      {% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit">Choose</button></noscript>
+</form>
+
+<section class="panel">
+  {% if error %}{% include "_error.html" %}{% endif %}
+  <form method="post" action="/mint" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="permit" value="{{ selected.id }}">
+    <fieldset>
+      <legend>Origin plots (covered by this permit)</legend>
+      {% for p in plots %}
+        <label class="check">
+          <input type="checkbox" name="plots" value="{{ p.id }}"
+            {% if (form.plots and p.id in form.plots) or (not form.plots and compliant[p.id]) %}checked{% endif %}>
+          {{ p.label }} <small class="muted">#{{ p.id }}</small>
+          {% if not compliant[p.id] %}<span class="badge no">not compliant</span>{% endif %}
+        </label>
+      {% endfor %}
+    </fieldset>
+    <div class="row">
+      <label>Species / assortment
+        <input name="species" list="species" value="{{ form.species or '' }}" required placeholder="spruce logs">
+        <datalist id="species">{% for s in species_options %}<option value="{{ s }}">{% endfor %}</datalist>
+      </label>
+      <label>Volume (m³)
+        <input name="volume" inputmode="decimal" value="{{ form.volume or '' }}" required placeholder="30"
+               aria-describedby="remaining">
+        <small id="remaining" class="muted">max {{ selected.remaining_volume | m3_exact }}</small>
+      </label>
+    </div>
+    <div class="row">
+      <label>Delivery note number
+        <input name="note_number" value="{{ form.note_number or '' }}" required placeholder="e.g. PZ-2026-0117">
+      </label>
+      <label>Delivery note file (optional)
+        <input type="file" name="note_file">
+      </label>
+    </div>
+    <p class="muted small">The delivery note stays off-chain; its SHA-256 hash is stored in the batch token.
+      Without a file, the backend stores a generated delivery-note record and hashes that.</p>
+    <div><button type="submit">Register batch</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

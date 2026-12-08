@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My plots{% endblock %}
+{% block content %}
+<h1>My plots</h1>
+
+<section>
+  {% if plots %}
+    <table>
+      <thead><tr><th>Plot</th><th>Label</th><th>Geolocation hash</th><th>Deforestation check (2020 cut-off)</th><th>Compliant</th></tr></thead>
+      <tbody>
+      {% for p in plots %}
+        <tr>
+          <td>#{{ p.id }}</td>
+          <td>{{ p.label }}</td>
+          <td><code title="{{ p.geo_hash }}">{{ p.geo_hash | short_hash }}</code></td>
+          <td>{{ m.check_status(p) }}{% if p.check_done %} <small class="muted">{{ p.checked_at | date }}</small>{% endif %}</td>
+          <td>
+            {% if compliant[p.id] %}<span class="badge ok">yes</span>
+            {% elif p.check_done and not p.check_passed %}<span class="badge no">no</span>
+            {% else %}<span class="badge pending">awaiting permit</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted">A plot is compliant once it has a geolocation, a passed deforestation check and a
+      felling permit from the State Forest Service.</p>
+  {% else %}
+    <p class="muted">You have not registered any plots yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Register a plot</h2>
+  {% if error %}{% include "_error.html" %}{% endif %}
+  <form method="post" action="/plots" enctype="multipart/form-data" class="stack">
+    <label>Label (cadastral number or name)
+      <input name="label" value="{{ label or '' }}" placeholder="e.g. 4256-005-0123 or Plot E">
+    </label>
+    <label>Plot polygon (GeoJSON)
+      <input type="file" name="geojson" accept=".geojson,.json,application/geo+json,application/json" required>
+    </label>
+    <p class="muted small">The polygon file stays off-chain; only its SHA-256 hash is written to the blockchain.
+      A mock satellite service then checks it against the 31 Dec 2020 deforestation cut-off.
+      No file at hand? Download a <a href="/plots/sample.geojson">sample plot</a> or one that
+      <a href="/plots/sample.geojson?label=Plot%20X&amp;deforested=true">fails the check</a>.</p>
+    <div><button type="submit">Register plot</button></div>
+  </form>
+</section>
+{% endblock %}

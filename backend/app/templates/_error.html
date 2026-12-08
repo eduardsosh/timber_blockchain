@@ -1,1 +1,9 @@
-<div class="alert" role="alert"><strong>{{ error_message(error.code) }}</strong> <small class="muted">({{ error.code }})</small></div>
+<div class="alert" role="alert">
+  {% if error.code %}
+    <strong>{{ error_message(error.code) }}</strong>
+    {% set detail = error_detail(error) %}{% if detail %} {{ detail }}{% endif %}
+    <small class="muted">({{ error.code }})</small>
+  {% else %}
+    <strong>{{ error }}</strong>
+  {% endif %}
+</div>

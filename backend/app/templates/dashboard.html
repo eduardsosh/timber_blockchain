@@ -3,42 +3,36 @@
 {% block content %}
 <h1>Dashboard</h1>
 
-<section>
-  <h2>Offers waiting for you</h2>
-  {% if incoming %}
-    <table>
-      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>From</th></tr></thead>
-      <tbody>
-      {% for b in incoming %}
-        <tr><td>#{{ b.id }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td><td>{{ name_of(b.holder) }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="muted">No pending offers.</p>
-  {% endif %}
+{% if my_plots is defined %}
+<section class="summary">
+  <p>You own <strong>{{ my_plots | length }}</strong> registered plot{{ '' if my_plots | length == 1 else 's' }}
+    ({{ my_plots | selectattr('check_passed') | list | length }} with a passed deforestation check).
+    <a href="/plots">Manage plots →</a></p>
 </section>
+{% endif %}
 
-<section>
-  <h2>Batches you hold</h2>
-  {% if held %}
-    <table>
-      <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Origin plots</th><th>Status</th><th>EUDR</th></tr></thead>
-      <tbody>
-      {% for b in held %}
-        <tr>
-          <td>#{{ b.id }}</td>
-          <td>{{ b.species }}</td>
-          <td>{{ b.volume | m3 }}</td>
-          <td>{{ b.origin_plots | join(', ') }}</td>
-          <td>{{ b.status.name | lower }}{% if b.pending_offer %} · offered to {{ name_of(b.pending_offer) }}{% endif %}</td>
-          <td>{% if ready[b.id] %}<span class="badge ok">ready</span>{% else %}<span class="badge no">not ready</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+{% if my_permits is defined %}
+<section class="summary">
+  <h2>Your felling permits</h2>
+  {% if my_permits %}
+    <div class="cards">
+    {% for p in my_permits %}
+      <div class="card">
+        <strong>Permit #{{ p.id }}</strong>
+        <span>{{ p.remaining_volume | m3_exact }} of {{ p.allowed_volume | m3_exact }} remaining</span>
+        <meter min="0" max="{{ p.allowed_volume }}" value="{{ p.used_volume }}"></meter>
+        {% if valid[p.id] and p.remaining_volume > 0 %}
+          <a class="button" href="/mint?permit={{ p.id }}">Register truckload</a>
+        {% elif not valid[p.id] %}<span class="badge no">expired</span>
+        {% else %}<span class="badge pending">fully used</span>{% endif %}
+      </div>
+    {% endfor %}
+    </div>
   {% else %}
-    <p class="muted">You hold no batches.</p>
+    <p class="muted">No permits yet. <a href="/permits">Import a permit →</a></p>
   {% endif %}
 </section>
+{% endif %}
+
+{% include "_dashboard_body.html" %}
 {% endblock %}
