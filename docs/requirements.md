@@ -19,12 +19,12 @@ Status: ✅ done · 🔨 work package in progress · ⏳ future work (stated in 
 
 | ID | Requirement | Source | Implemented by | Verified by | WP | Status |
 |---|---|---|---|---|---|---|
-| BP1 | Forest owner registers a plot (felling site) with geolocation | OP 1, ADR-0011 | `registerPlot` (geo hash on-chain, GeoJSON off-chain) | `test_register_plot`, `test_plot_requires_geolocation` | WP1, WP3 | 🔨 |
+| BP1 | Forest owner registers a plot (felling site) with geolocation | OP 1, ADR-0011 | `registerPlot` (geo hash on-chain, GeoJSON off-chain) | `test_register_plot`, `test_plot_requires_geolocation`; UI: `test_register_plot_*` | WP1, WP3 | 🔨 |
 | BP2 | Felling permit from the State Forest Service is recorded, listing plots and planned volume per plot | OP 1, MK935 p.74/76.4, ADR-0009/0011 | `recordPermit` via mock VMD oracle | `test_record_permit`, `test_permit_volume_per_plot_required` | WP1, WP4 | 🔨 |
 | BP3 | Plot is checked against the 31 Dec 2020 deforestation cut-off using satellite data | OP 1, EUDR Art. 2(13), 3(a) | `recordCheck` via mock satellite oracle | `test_oracle_records_check`, `test_failed_check_is_not_compliant` | WP1, WP4 | 🔨 |
-| BP4 | Each truckload is registered as a batch (species, volume, origin plots) | OP 2 | `mintFromPermit` → ERC-721 token | `test_mint_log_batch` | WP2, WP3 | 🔨 |
-| BP5 | Every handover is signed by both sides | OP 2, PR | `offer` + `accept`; direct ERC-721 transfers revert | `test_offer_and_accept`, `test_only_recipient_accepts`, `test_cancel_offer` | WP2, WP3 | 🔨 |
-| BP6 | Sawmill outputs inherit the origin plots of their inputs | OP 3 | `transform` (union of origin plots, parents recorded) | `test_transform_merges_and_inherits_origin`, `test_transform_split` | WP2, WP3 | 🔨 |
+| BP4 | Each truckload is registered as a batch (species, volume, origin plots) | OP 2 | `mintFromPermit` → ERC-721 token | `test_mint_log_batch`; UI: `test_mint_*` | WP2, WP3 | 🔨 |
+| BP5 | Every handover is signed by both sides | OP 2, PR | `offer` + `accept`; direct ERC-721 transfers revert | `test_offer_and_accept`, `test_only_recipient_accepts`, `test_cancel_offer`; UI: `test_offer_*`, `test_cancel_offer`, `test_wrong_recipient_*` | WP2, WP3 | 🔨 |
+| BP6 | Sawmill outputs inherit the origin plots of their inputs | OP 3 | `transform` (union of origin plots, parents recorded) | `test_transform_merges_and_inherits_origin`, `test_transform_split`; UI: `test_full_example_scenario_through_the_ui` | WP2, WP3 | 🔨 |
 | BP7 | Volumes balance at the sawmill — wood of unknown origin cannot be added silently | OP 3 | `transform`: Σ out ≤ Σ in | `test_transform_conserves_volume` | WP2 | 🔨 |
 | BP8 | Exporter sees the full history of a batch | OP 4 | trace service (parents → plots) + `events()` | `test_full_example_scenario` (+ WP4 tests) | WP4 | 🔨 |
 | BP9 | Application compiles the data needed for the DDS | OP 4 | DDS service, see §3 | WP4 tests | WP4 | 🔨 |

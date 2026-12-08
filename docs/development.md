@@ -64,7 +64,9 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 - Thursday: `WP2` methods in `chain.py`, incl. `events()`; `scripts/gas_report` (gas used per
   business step — read `gasUsed` from receipts).
 
-### WP3 — Supply-chain UI
+### WP3 — Supply-chain UI  (done — see [ui.md](ui.md), [ADR-0012](decisions/0012-wp3-ui-conventions.md))
+- Routers: `dashboard.py`, `custody.py`, `plots.py`, `harvest.py`, `transform.py`. Form pattern:
+  POST → 303 + `flash()`; on `LedgerError`/`FormError` re-render with `error=` and status 400.
 - One router module per area in `backend/app/routes/` (e.g. `plots.py`, `batches.py`, `transform.py`),
   registered in `backend/app/main.py`; add nav entries per role in `NAV` in `backend/app/web.py`.
 - Templates in `backend/app/templates/`, extending `base.html`. Use `render(request, "x.html", ...)`.
@@ -76,10 +78,17 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
   buttons and the live volume check; plain forms are fine elsewhere.
 
 ### WP4 — Evidence
+- **Read [ADR-0012](decisions/0012-wp3-ui-conventions.md) first** — WP3 already decided some
+  formats you build on.
 - `backend/app/oracles/` — stubs exist; make them realistic (fixtures, evidence reports whose hash
-  goes on-chain).
-- `backend/app/documents.py` (new) — store uploads in `settings.data_dir / "uploads"`, named by
-  SHA-256 (`app.hashing.sha256_hex`).
+  goes on-chain). The UI already calls `satellite.check(label, feature)` on plot registration
+  (`routes/plots.py: run_satellite_check`, stores a JSON evidence report) and
+  `permit_registry.lookup(number)` / `PERMITS` on permit import (`routes/harvest.py`). Keep
+  those signatures or update the callers.
+- `backend/app/documents.py` — **exists** (minimal, from WP3): `store`, `store_json`, `path_for`.
+  Extend it (download route, verify page); keep those three functions compatible.
+- Trace page: register it with `name="trace"` and a `token_id` path parameter; WP3's batch ids
+  then link to it automatically (`web.trace_url`).
 - `backend/app/services/trace.py`, `dds.py` (new) + routes/templates for trace, DDS and auditor views.
 - `scripts/demo_scenario.py` — the full story; can build on `backend/app/dev_seed.py`.
 

@@ -61,8 +61,10 @@ Skills: willing to learn Solidity; the most logic-heavy package.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
 - **Thu:** `ChainLedger` batch methods + `events()` (read logs); `scripts/gas_report` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).
 
-### WP3 — Supply-chain UI · owner: _TBD_ · Wed → Thu
+### WP3 — Supply-chain UI · owner: **Kristiāns** · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
+Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md),
+[ADR-0012](decisions/0012-wp3-ui-conventions.md)); the Thursday items remain.
 - Dashboard per role: my batches, incoming offers, pending outgoing offers.
 - Forest owner: register plot (GeoJSON upload) and list plots with check status.
 - Harvester: list my permits (remaining planned volume per plot), mint log batch (choose plots, **volume per plot**, species, delivery note).
