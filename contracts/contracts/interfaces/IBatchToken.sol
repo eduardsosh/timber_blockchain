@@ -34,6 +34,8 @@ interface IBatchToken {
     error PlotNotCompliant(uint256 plotId);
     error InvalidVolume();
     error EmptyPlotList();
+    error LengthMismatch();
+    error DuplicatePlot(uint256 plotId);
     error BatchRetired(uint256 tokenId);
     error NotHolder(uint256 tokenId, address account);
     error UnknownParticipant(address account);
@@ -54,12 +56,14 @@ interface IBatchToken {
     event BatchTransformed(uint256[] inputIds, uint256[] outputIds, address indexed processor, bytes32 docHash);
 
     // ---- harvester ----
-    /// @notice Create a log batch from a valid permit, within its remaining volume. HARVESTER only.
+    /// @notice Create a log batch (one truckload) from a valid permit. HARVESTER only.
+    /// @dev volumes[i] litres come from plotIds[i]; each must fit that plot's remaining planned
+    ///      volume. Batch volume = sum(volumes); originPlots = plotIds.
     function mintFromPermit(
         uint256 permitId,
         uint256[] calldata plotIds,
+        uint256[] calldata volumes,
         string calldata species,
-        uint256 volume,
         bytes32 docHash
     ) external returns (uint256 tokenId);
 

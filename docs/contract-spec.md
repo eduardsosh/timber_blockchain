@@ -12,6 +12,11 @@ Code form of this spec (authoritative for exact signatures):
 `TimberRegistry` must inherit OpenZeppelin `AccessControl`; `BatchToken` must inherit `ERC721`.
 Role violations revert with OpenZeppelin's `AccessControlUnauthorizedAccount(account, neededRole)`.
 
+Domain grounding: a *plot* is a felling site (*cirsma*), a *permit* is a State Forest Service
+felling permit (*apliecinājums koku ciršanai*) covering one or more sites, each with a planned
+felling volume from the application. See [ADR-0009](decisions/0009-per-plot-planned-volume.md)
+and [requirements.md](requirements.md).
+
 Conventions: Solidity `0.8.x`, OpenZeppelin Contracts 5.x. Volumes are **litres** (`uint256`,
 1 m³ = 1000). Hashes are SHA-256 `bytes32`. Ids are auto-incremented `uint256` starting at **1**
 (0 = "none"). Revert with **custom errors** (names below) so tests and the backend can match them.
@@ -31,20 +36,22 @@ readable anyway; the auditor role matters for the UI).
 | `participant(address) → Participant{name, role}` | view | role 0 if unknown |
 | `registerPlot(bytes32 geoHash, string label) → uint256 plotId` | FOREST_OWNER | `geoHash != 0` (`MissingGeolocation`); owner = sender |
 | `recordCheck(uint256 plotId, bool passed, bytes32 evidenceHash)` | ORACLE | plot must exist (`UnknownPlot`); overwrites previous result |
-| `recordPermit(address harvester, uint256[] plotIds, uint256 allowedVolume, uint64 validUntil, bytes32 docHash) → uint256 permitId` | ORACLE | harvester has HARVESTER role (`NotHarvester`); ≥1 plot (`EmptyPlotList`); plots exist (`UnknownPlot`); `allowedVolume > 0` (`InvalidVolume`) |
-| `consumePermitVolume(uint256 permitId, uint256 volume)` | only `BatchToken` contract (`OnlyBatchToken`) | `usedVolume + volume ≤ allowedVolume` (`PermitVolumeExceeded`) |
+| `recordPermit(address harvester, uint256[] plotIds, uint256[] plannedVolumes, uint64 validUntil, bytes32 docHash) → uint256 permitId` | ORACLE | harvester has HARVESTER role (`NotHarvester`); ≥1 plot (`EmptyPlotList`); one planned volume per plot (`LengthMismatch`); plots exist (`UnknownPlot`) and are distinct (`DuplicatePlot`); every planned volume > 0 (`InvalidVolume`); no plot's latest permit is still valid (`PlotAlreadyPermitted`). Sets `latestPermitOf[plot]`. |
+| `consumePermitVolume(uint256 permitId, uint256[] plotIds, uint256[] volumes)` | only `BatchToken` contract (`OnlyBatchToken`) | for each plot: `used + volume ≤ planned` (`PermitVolumeExceeded(permitId, plotId, requested, remaining)`); all-or-nothing |
 | `setBatchToken(address)` | admin, once (`BatchTokenAlreadySet`) | wires the two contracts |
 | `getPlot(uint256) → Plot{owner, geoHash, label, checkDone, checkPassed, checkedAt, evidenceHash}` | view | `UnknownPlot` |
-| `getPermit(uint256) → Permit{harvester, plotIds, allowedVolume, usedVolume, validUntil, docHash}` | view | `UnknownPermit` |
+| `getPermit(uint256) → Permit{harvester, plotIds, plannedVolumes, usedVolumes, validUntil, docHash}` | view | `UnknownPermit`; `plannedVolumes[i]` belongs to `plotIds[i]` |
 | `plotCount()`, `permitCount() → uint256` | view | ids are `1..count` |
 | `permitCoversPlot(uint256 permitId, uint256 plotId) → bool` | view | |
+| `remainingVolume(uint256 permitId, uint256 plotId) → uint256` | view | planned − used (`PlotNotInPermit`) |
+| `latestPermitOf(uint256 plotId) → uint256` | view | most recent permit id for the plot, 0 if none |
 | `isPermitValid(uint256 permitId) → bool` | view | exists and `block.timestamp ≤ validUntil` |
-| `isPlotCompliant(uint256 plotId) → bool` | view | `geoHash != 0` **and** check done and passed **and** at least one permit covering the plot was recorded |
+| `isPlotCompliant(uint256 plotId) → bool` | view | `geoHash != 0` **and** check done and passed **and** `latestPermitOf(plot) != 0`. Permit expiry deliberately ignored — legality is judged at felling time ([ADR-0010](decisions/0010-compliance-judged-at-felling-time.md)) |
 
 Events: `ParticipantRegistered(address account, bytes32 role, string name)`,
 `PlotRegistered(uint256 plotId, address owner, bytes32 geoHash, string label)`,
 `CheckRecorded(uint256 plotId, bool passed, bytes32 evidenceHash)`,
-`PermitRecorded(uint256 permitId, address harvester, uint256[] plotIds, uint256 allowedVolume, uint64 validUntil)`.
+`PermitRecorded(uint256 permitId, address harvester, uint256[] plotIds, uint256[] plannedVolumes, uint64 validUntil)`.
 
 ## BatchToken (ERC-721, name "Timber Batch", symbol "TMB")
 
@@ -64,7 +71,7 @@ struct Output { string species; uint256 volume; }
 
 | Function | Who | Rules (custom error) |
 |---|---|---|
-| `mintFromPermit(uint256 permitId, uint256[] plotIds, string species, uint256 volume, bytes32 docHash) → uint256 tokenId` | HARVESTER | sender is the permit's harvester (`NotPermitHolder`); permit valid (`PermitInvalid`); every plot covered by permit (`PlotNotInPermit`) and compliant (`PlotNotCompliant`); volume > 0 (`InvalidVolume`); ≥1 plot (`EmptyPlotList`); unknown permit → `UnknownPermit`; calls `consumePermitVolume` (`PermitVolumeExceeded`). Origin plots = `plotIds` deduplicated. Token minted to sender. |
+| `mintFromPermit(uint256 permitId, uint256[] plotIds, uint256[] volumes, string species, bytes32 docHash) → uint256 tokenId` | HARVESTER | ≥1 plot (`EmptyPlotList`); one volume per plot (`LengthMismatch`); every volume > 0 (`InvalidVolume`); unknown permit → `UnknownPermit`; sender is the permit's harvester (`NotPermitHolder`); permit valid (`PermitInvalid`); plots distinct (`DuplicatePlot`), covered by the permit (`PlotNotInPermit`) and compliant (`PlotNotCompliant`); calls `consumePermitVolume` (`PermitVolumeExceeded`). Batch volume = Σ volumes; origin plots = `plotIds`. Token minted to sender. |
 | `offer(uint256 tokenId, address to)` | current holder (`NotHolder`) | batch Active (`BatchRetired`); `to` is not sender (`SelfOffer`) and is a registered participant (`UnknownParticipant`); replaces any existing offer |
 | `cancelOffer(uint256 tokenId)` | current holder | offer exists (`NoOffer`) |
 | `accept(uint256 tokenId)` | offered recipient | no offer → `NoOffer`; other caller → `NotOfferRecipient`; transfers token, clears offer |

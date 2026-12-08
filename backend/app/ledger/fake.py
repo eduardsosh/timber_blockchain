@@ -56,6 +56,7 @@ class FakeLedger(LedgerService):
         self._time_offset = 0
         self._block = 0
         self._admin = accounts.address_of("admin").lower()
+        self._latest_permit: dict[int, int] = {}  # plot id -> most recent permit id
         if register_demo_participants:
             # Mirrors contracts/scripts/deploy.ts.
             for acc in accounts.registered_at_deploy():
@@ -144,7 +145,7 @@ class FakeLedger(LedgerService):
         self._emit("CheckRecorded", plotId=plot_id, passed=passed, evidenceHash=evidence_hash)
 
     def record_permit(
-        self, actor, harvester, plot_ids, allowed_volume, valid_until, doc_hash
+        self, actor, harvester, plot_ids, planned_volumes, valid_until, doc_hash
     ) -> int:
         self._require_role(actor, Role.ORACLE)
         p = self._s.participants.get(harvester.lower())
@@ -152,20 +153,39 @@ class FakeLedger(LedgerService):
             raise LedgerError("NotHarvester", harvester, account=harvester)
         if not plot_ids:
             raise LedgerError("EmptyPlotList")
+        if len(plot_ids) != len(planned_volumes):
+            raise LedgerError("LengthMismatch")
+        _require_distinct(plot_ids)
         for pid in plot_ids:
             self._plot(pid)
-        if allowed_volume <= 0:
+        if any(v <= 0 for v in planned_volumes):
             raise LedgerError("InvalidVolume")
+        for pid in plot_ids:
+            latest = self.latest_permit_of(pid)
+            if latest and self.is_permit_valid(latest):
+                raise LedgerError(
+                    "PlotAlreadyPermitted", f"plot {pid}", plotId=pid, permitId=latest
+                )
         permit_id = len(self._s.permits) + 1
         self._s.permits.append(
-            Permit(permit_id, harvester, list(plot_ids), allowed_volume, 0, valid_until, doc_hash)
+            Permit(
+                permit_id,
+                harvester,
+                list(plot_ids),
+                list(planned_volumes),
+                [0] * len(plot_ids),
+                valid_until,
+                doc_hash,
+            )
         )
+        for pid in plot_ids:
+            self._latest_permit[pid] = permit_id
         self._emit(
             "PermitRecorded",
             permitId=permit_id,
             harvester=harvester,
             plotIds=list(plot_ids),
-            allowedVolume=allowed_volume,
+            plannedVolumes=list(planned_volumes),
             validUntil=valid_until,
         )
         return permit_id
@@ -192,6 +212,9 @@ class FakeLedger(LedgerService):
     def permit_covers_plot(self, permit_id: int, plot_id: int) -> bool:
         return plot_id in self._permit(permit_id).plot_ids
 
+    def latest_permit_of(self, plot_id: int) -> int:
+        return self._latest_permit.get(plot_id, 0)
+
     def is_permit_valid(self, permit_id: int) -> bool:
         if not 1 <= permit_id <= len(self._s.permits):
             return False
@@ -199,16 +222,18 @@ class FakeLedger(LedgerService):
 
     def is_plot_compliant(self, plot_id: int) -> bool:
         plot = self._plot(plot_id)
-        has_permit = any(plot_id in p.plot_ids for p in self._s.permits)
+        has_permit = self.latest_permit_of(plot_id) != 0  # ADR-0010: not "still valid"
         return int(plot.geo_hash, 16) != 0 and plot.check_done and plot.check_passed and has_permit
 
     # ------------------------------------------------------------------ batches: writes
-    def mint_from_permit(self, actor, permit_id, plot_ids, species, volume, doc_hash) -> int:
+    def mint_from_permit(self, actor, permit_id, plot_ids, volumes, species, doc_hash) -> int:
         sender = self._require_role(actor, Role.HARVESTER)
-        if volume <= 0:
-            raise LedgerError("InvalidVolume")
         if not plot_ids:
             raise LedgerError("EmptyPlotList")
+        if len(plot_ids) != len(volumes):
+            raise LedgerError("LengthMismatch")
+        if any(v <= 0 for v in volumes):
+            raise LedgerError("InvalidVolume")
         permit = self._permit(permit_id)
         if permit.harvester.lower() != sender.lower():
             raise LedgerError(
@@ -216,24 +241,31 @@ class FakeLedger(LedgerService):
             )
         if not self.is_permit_valid(permit_id):
             raise LedgerError("PermitInvalid", f"permit {permit_id} expired", permitId=permit_id)
+        _require_distinct(plot_ids)
         for pid in plot_ids:
             if pid not in permit.plot_ids:
                 raise LedgerError("PlotNotInPermit", f"plot {pid}", permitId=permit_id, plotId=pid)
             if not self.is_plot_compliant(pid):
                 raise LedgerError("PlotNotCompliant", f"plot {pid}", plotId=pid)
-        if permit.used_volume + volume > permit.allowed_volume:
-            raise LedgerError(
-                "PermitVolumeExceeded",
-                f"permit {permit_id}",
-                permitId=permit_id,
-                requested=volume,
-                remaining=permit.remaining_volume,
-            )
-        self._s.permits[permit_id - 1] = replace(permit, used_volume=permit.used_volume + volume)
+        used = list(permit.used_volumes)
+        for pid, vol in zip(plot_ids, volumes, strict=True):  # registry.consumePermitVolume
+            i = permit.plot_ids.index(pid)
+            remaining = permit.planned_volumes[i] - used[i]
+            if vol > remaining:
+                raise LedgerError(
+                    "PermitVolumeExceeded",
+                    f"plot {pid}: {vol} > {remaining}",
+                    permitId=permit_id,
+                    plotId=pid,
+                    requested=vol,
+                    remaining=remaining,
+                )
+            used[i] += vol
+        self._s.permits[permit_id - 1] = replace(permit, used_volumes=used)
         token_id = len(self._s.batches) + 1
-        origin = list(dict.fromkeys(plot_ids))  # dedupe, keep order
+        volume = sum(volumes)
         self._s.batches.append(
-            _Batch(species, volume, [], origin, permit_id, Status.ACTIVE, doc_hash, sender)
+            _Batch(species, volume, [], list(plot_ids), permit_id, Status.ACTIVE, doc_hash, sender)
         )
         self._emit(
             "BatchMinted", tokenId=token_id, permitId=permit_id, holder=sender, volume=volume
@@ -360,6 +392,14 @@ class FakeLedger(LedgerService):
 
     def advance_time(self, seconds: int) -> None:
         self._time_offset += seconds
+
+
+def _require_distinct(plot_ids: list[int]) -> None:
+    seen: set[int] = set()
+    for pid in plot_ids:
+        if pid in seen:
+            raise LedgerError("DuplicatePlot", f"plot {pid}", plotId=pid)
+        seen.add(pid)
 
 
 def _mentions(e: LedgerEvent, token_id: int) -> bool:

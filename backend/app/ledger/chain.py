@@ -171,7 +171,7 @@ class ChainLedger(LedgerService):
         raise NotImplementedError("WP1")
 
     def record_permit(
-        self, actor, harvester, plot_ids, allowed_volume, valid_until, doc_hash
+        self, actor, harvester, plot_ids, planned_volumes, valid_until, doc_hash
     ) -> int:
         raise NotImplementedError("WP1")
 
@@ -190,6 +190,9 @@ class ChainLedger(LedgerService):
     def permit_covers_plot(self, permit_id: int, plot_id: int) -> bool:
         raise NotImplementedError("WP1")
 
+    def latest_permit_of(self, plot_id: int) -> int:
+        raise NotImplementedError("WP1")
+
     def is_permit_valid(self, permit_id: int) -> bool:
         raise NotImplementedError("WP1")
 
@@ -197,7 +200,7 @@ class ChainLedger(LedgerService):
         raise NotImplementedError("WP1")
 
     # ================================================================== WP2: batches
-    def mint_from_permit(self, actor, permit_id, plot_ids, species, volume, doc_hash) -> int:
+    def mint_from_permit(self, actor, permit_id, plot_ids, volumes, species, doc_hash) -> int:
         raise NotImplementedError("WP2")
 
     def offer(self, actor: str, token_id: int, to: str) -> None:

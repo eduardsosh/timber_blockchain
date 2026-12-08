@@ -50,22 +50,22 @@ Status: done in PR `feature/wp0-foundation` (except the Thu–Fri integration it
 
 ### WP1 — `TimberRegistry` contract · owner: _TBD_ · Wed → Thu
 Skills: willing to learn Solidity; TypeScript tests.
-- `TimberRegistry.sol`: roles, participants, plots, permits, checks, `isPlotCompliant`, `consumePermitVolume` (callable only by BatchToken).
+- `TimberRegistry.sol`: roles, participants, plots, permits, checks, `isPlotCompliant`, `latestPermitOf`, `remainingVolume`, `consumePermitVolume` (per plot, callable only by BatchToken; ADR-0009).
 - Tests for every rule and revert in the spec (Hardhat, ethers v6).
 - `scripts/deploy.ts`: deploy both contracts, link them, register the 8 demo accounts, write `contracts/deployments/localhost.json`.
 - **Thu:** `ChainLedger` registry methods (web3.py) + make the shared suite's registry tests pass on chain.
 
 ### WP2 — `BatchToken` contract · owner: _TBD_ · Wed → Thu
 Skills: willing to learn Solidity; the most logic-heavy package.
-- `BatchToken.sol`: ERC-721, `mintFromPermit`, `offer`/`cancelOffer`/`accept`, `transform`, `isEudrReady`, disabled direct transfers.
+- `BatchToken.sol`: ERC-721, `mintFromPermit` (volume per plot), `offer`/`cancelOffer`/`accept`, `transform`, `isEudrReady`, disabled direct transfers.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
-- **Thu:** `ChainLedger` batch methods + `events()` (read logs); `scripts/gas_report` — gas per business step for the paper's results section.
+- **Thu:** `ChainLedger` batch methods + `events()` (read logs); `scripts/gas_report` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).
 
 ### WP3 — Supply-chain UI · owner: _TBD_ · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
 - Dashboard per role: my batches, incoming offers, pending outgoing offers.
 - Forest owner: register plot (GeoJSON upload) and list plots with check status.
-- Harvester: list my permits (with remaining volume), mint log batch (choose plots, species, volume, delivery note).
+- Harvester: list my permits (remaining planned volume per plot), mint log batch (choose plots, **volume per plot**, species, delivery note).
 - Offer / accept / cancel flows (holder → recipient), haulier and sawmill views.
 - Sawmill: transform form (select inputs, add N outputs, live volume balance check), split shortcut.
 - Error display for `LedgerError` codes in human words; consistent styling.
@@ -77,7 +77,7 @@ Skills: Python. Works on `--fake` until Thu.
   `oracles/satellite.py` (mock 2020 check: deterministic result from the geometry, plus one plot that fails for the demo).
 - `documents.py`: store upload by SHA-256, download, verify-against-hash page.
 - `services/trace.py`: provenance tree (batch → parents → … → plots); trace page with EUDR-ready badge and why-not reasons.
-- `services/dds.py`: DDS data for a batch (operator, product, volume, species, every plot's geolocation, permit, check evidence, document hashes); HTML view + JSON download; read-only auditor view.
+- `services/dds.py`: DDS data for a batch covering EUDR Art. 9(1) — see `requirements.md` §3 (HS code, species incl. scientific names, quantity, country, every plot's geolocation, production time range, supplier/customer, check evidence, permit + document hashes); HTML view + JSON download; read-only auditor view.
 - `scripts/demo_scenario.py` (can build on WP0's `backend/app/dev_seed.py`): the plots A–D → E-1/E-2 story via `LedgerService` (switch `dev.py` to call it instead of `dev_seed` when done); also a negative case (plot failing the satellite check → batch never EUDR-ready).
 
 ## Timeline and milestones
