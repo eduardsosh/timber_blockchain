@@ -251,7 +251,9 @@ def test_ui_registered_plot_and_imported_permit_resolve_in_document_store(client
     client.post("/plots", data={"label": "Plot E"}, files={"geojson": ("e.geojson", geo)})
     plot = ledger.get_plot(ledger.plot_count())
     assert plot.label == "Plot E"
-    assert docs.status(plot.geo_hash) == "verified" and docs.status(plot.evidence_hash) == "verified"
+    assert (
+        docs.status(plot.geo_hash) == "verified" and docs.status(plot.evidence_hash) == "verified"
+    )
     assert docs.get_json(plot.evidence_hash)["result"] == "PASS"
 
 
