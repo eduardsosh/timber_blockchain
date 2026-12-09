@@ -111,7 +111,7 @@ backend/
   app/ledger/           base.py (interface), fake.py, chain.py
   app/oracles/          mock State Forest Service + satellite check
   app/services/         trace.py, dds.py
-  app/documents.py      off-chain document store (SHA-256)  [WP4; minimal version from WP3]
+  app/documents.py      off-chain document store (SHA-256)  [WP4; WP3 routes use its store/store_json helpers]
   app/accounts.py       demo companies + custodial Hardhat keys
   app/web.py            templates, render(), current_account, NAV, error messages
   app/dev_seed.py       minimal demo data (plots A–D, L-17, L-22)

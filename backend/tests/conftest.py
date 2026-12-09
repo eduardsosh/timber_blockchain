@@ -42,3 +42,9 @@ def client(monkeypatch, tmp_path):
 
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _isolated_data_dir(tmp_path, monkeypatch):
+    """Never write documents into the developer's backend/data during tests."""
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))

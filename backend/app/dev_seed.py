@@ -10,7 +10,7 @@ Run against a chain: `LEDGER=chain python -m app.dev_seed` (dev.py does this).
 from __future__ import annotations
 
 from app import accounts
-from app.hashing import sha256_json
+from app.documents import DocumentStore, default_store
 from app.ledger.base import LITRES_PER_M3, LedgerService
 from app.oracles import permit_registry, satellite
 
@@ -35,27 +35,15 @@ DEMO_PLOTS = {  # label -> (lon, lat), somewhere in Vidzeme
 }
 
 
-def seed(ledger: LedgerService) -> dict[str, int]:
-    """Returns name -> id for what it created."""
+def seed(ledger: LedgerService, docs: DocumentStore | None = None) -> dict[str, int]:
+    """Returns name -> id for what it created. Off-chain documents go into `docs`
+    (default: the store under DATA_DIR, shared with the web app)."""
+    docs = docs or default_store()
     ids: dict[str, int] = {}
     for label, (lon, lat) in DEMO_PLOTS.items():
-        gj = demo_plot_geojson(label, lon, lat)
-        pid = ledger.register_plot("forest_owner", sha256_json(gj), label)
-        res = satellite.check(label, gj)
-        ledger.record_check("oracle", pid, res.passed, sha256_json({"plot": label, **res.__dict__}))
-        ids[label] = pid
-    harvester = accounts.address_of("harvester")
+        ids[label] = register_demo_plot(ledger, docs, label, lon, lat)
     for number in ("P-0815", "P-0932"):
-        rec = permit_registry.lookup(number)
-        assert rec is not None
-        ids[number] = ledger.record_permit(
-            "oracle",
-            harvester,
-            [ids[label] for label in rec.planned_volumes],
-            list(rec.planned_volumes.values()),
-            ledger.now() + rec.valid_days * 24 * 3600,
-            sha256_json({"permit": number}),
-        )
+        ids[number] = permit_registry.import_permit(ledger, docs, number)
     # One truckload each: the delivery note states how much came from each plot.
     m3 = LITRES_PER_M3
     ids["L-17"] = ledger.mint_from_permit(
@@ -64,7 +52,7 @@ def seed(ledger: LedgerService) -> dict[str, int]:
         [ids["Plot A"], ids["Plot B"]],
         [17 * m3, 13 * m3],
         "spruce logs",
-        sha256_json({"delivery_note": "L-17"}),
+        docs.put_json(delivery_note("L-17", "spruce", {"Plot A": 17, "Plot B": 13}), "L-17.json"),
     )
     ids["L-22"] = ledger.mint_from_permit(
         "harvester",
@@ -72,9 +60,32 @@ def seed(ledger: LedgerService) -> dict[str, int]:
         [ids["Plot C"], ids["Plot D"]],
         [16 * m3, 14 * m3],
         "pine logs",
-        sha256_json({"delivery_note": "L-22"}),
+        docs.put_json(delivery_note("L-22", "pine", {"Plot C": 16, "Plot D": 14}), "L-22.json"),
     )
     return ids
+
+
+def register_demo_plot(
+    ledger: LedgerService, docs: DocumentStore, label: str, lon: float, lat: float
+) -> int:
+    """Owner registers a plot (GeoJSON stored off-chain, hash on-chain); the satellite oracle
+    then checks it."""
+    geojson = demo_plot_geojson(label, lon, lat)
+    plot_id = ledger.register_plot(
+        "forest_owner", docs.put_json(geojson, f"{label}.geojson"), label
+    )
+    satellite.check_plot(ledger, docs, plot_id)
+    return plot_id
+
+
+def delivery_note(number: str, species: str, volumes_m3: dict[str, int]) -> dict:
+    return {
+        "type": "delivery_note",
+        "number": number,
+        "species": species,
+        "volume_m3_per_plot": volumes_m3,
+        "issued_by": accounts.account("harvester").name,
+    }
 
 
 if __name__ == "__main__":

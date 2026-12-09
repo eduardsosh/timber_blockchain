@@ -25,18 +25,17 @@ from app.ledger.base import LITRES_PER_M3, LedgerError, LedgerService, Role
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-# Navigation per role: (label, path). WP4 adds its pages (trace, DDS, auditor views) here.
+# Navigation per role: (label, path).
+_DASH = ("Dashboard", "/dashboard")
+_TRACE = ("Trace", "/audit")
+_DOCS = ("Documents", "/documents")
 NAV: dict[Role, list[tuple[str, str]]] = {
-    Role.FOREST_OWNER: [("Dashboard", "/dashboard"), ("My plots", "/plots")],
-    Role.HARVESTER: [
-        ("Dashboard", "/dashboard"),
-        ("Permits", "/permits"),
-        ("Register truckload", "/mint"),
-    ],
-    Role.HAULIER: [("Dashboard", "/dashboard")],
-    Role.SAWMILL: [("Dashboard", "/dashboard"), ("Transform", "/transform")],
-    Role.EXPORTER: [("Dashboard", "/dashboard")],
-    Role.AUDITOR: [("Dashboard", "/dashboard")],
+    Role.FOREST_OWNER: [_DASH, ("My plots", "/plots"), _DOCS],
+    Role.HARVESTER: [_DASH, ("Permits", "/permits"), ("Register truckload", "/mint"), _DOCS],
+    Role.HAULIER: [_DASH, _TRACE, _DOCS],
+    Role.SAWMILL: [_DASH, ("Transform", "/transform"), _TRACE, _DOCS],
+    Role.EXPORTER: [_DASH, ("DDS", "/dds"), _TRACE, _DOCS],
+    Role.AUDITOR: [("Audit", "/audit"), ("DDS", "/dds"), _DOCS],
 }
 
 # Human-readable messages for every LedgerError code in docs/contract-spec.md.

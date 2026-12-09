@@ -83,3 +83,15 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
 .balance dd { margin: 0; font-weight: 600; text-align: right; }
 tbody.group { border-top: 2px solid var(--line); }
 fieldset table { background: none; }
+/* WP4: trace / DDS / documents */
+.badge.warn { background: #b07a14; }
+.badge.info { background: #4a6a8a; }
+.alert.warnbox { background: var(--warn-bg); border-color: #e8d28a; }
+.ok-box { background: #e7f4ea; border: 1px solid #b6dcc0; padding: .75rem 1rem; border-radius: 6px; }
+.tree { list-style: none; padding-left: 1.4rem; border-left: 2px solid var(--line); }
+.tree.root { border-left: 0; padding-left: 0; }
+.tree li { margin: .4rem 0; }
+.node { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem; }
+.card.wide { margin-bottom: 1rem; }
+code { font-size: .8rem; word-break: break-all; }
+pre { background: #f0f2ee; padding: .5rem; overflow: auto; }

@@ -26,9 +26,9 @@ Status: ✅ done · 🔨 work package in progress · ⏳ future work (stated in 
 | BP5 | Every handover is signed by both sides | OP 2, PR | `offer` + `accept`; direct ERC-721 transfers revert | `test_offer_and_accept`, `test_only_recipient_accepts`, `test_cancel_offer`; UI: `test_offer_*`, `test_cancel_offer`, `test_wrong_recipient_*` | WP2, WP3 | 🔨 |
 | BP6 | Sawmill outputs inherit the origin plots of their inputs | OP 3 | `transform` (union of origin plots, parents recorded) | `test_transform_merges_and_inherits_origin`, `test_transform_split`; UI: `test_full_example_scenario_through_the_ui` | WP2, WP3 | 🔨 |
 | BP7 | Volumes balance at the sawmill — wood of unknown origin cannot be added silently | OP 3 | `transform`: Σ out ≤ Σ in | `test_transform_conserves_volume` | WP2 | 🔨 |
-| BP8 | Exporter sees the full history of a batch | OP 4 | trace service (parents → plots) + `events()` | `test_full_example_scenario` (+ WP4 tests) | WP4 | 🔨 |
-| BP9 | Application compiles the data needed for the DDS | OP 4 | DDS service, see §3 | WP4 tests | WP4 | 🔨 |
-| BP10 | Auditors can be given read access | OP 4 | AUDITOR role, read-only views | WP4 tests | WP4 | 🔨 |
+| BP8 | Exporter sees the full history of a batch | OP 4 | trace service (parents → plots) + `events()` | `test_full_example_scenario` (+ WP4 tests) | WP4 | ✅ |
+| BP9 | Application compiles the data needed for the DDS | OP 4 | DDS service, see §3 | `test_dds_*` | WP4 | ✅ |
+| BP10 | Auditors can be given read access | OP 4 | AUDITOR role, `/audit` read-only view | `test_auditor_audit_view` | WP4 | ✅ |
 
 ## 2. Smart-contract rules (OP "Suggested solution")
 
@@ -47,13 +47,13 @@ Summarised from Art. 9(1); verify the wording against EUR-Lex before quoting it 
 
 | Art. 9(1) | Information | Source in our system | Status |
 |---|---|---|---|
-| (a) | Product description, trade name and type; for wood: common **and scientific** species names | product type → HS code (4403 roundwood, 4407 sawn wood); species of all ancestor log batches (trace), mapped to scientific names (spruce *Picea abies*, pine *Pinus sylvestris*, birch *Betula pendula*) | 🔨 WP4 |
-| (b) | Quantity (net mass, and volume where applicable) | batch volume on-chain; mass derived with a documented density factor per species | 🔨 WP4 |
-| (c) | Country of production | LV (plot registry; constant in the prototype) | 🔨 WP4 |
-| (d) | Geolocation of **all** plots and the date or time range of production | off-chain GeoJSON per origin plot, verified against on-chain `geoHash`; time range from `BatchMinted` timestamps of ancestor log batches | 🔨 WP4 |
-| (e), (f) | Supplier and customer (name, address, e-mail) | participant registry (name on-chain; contact details off-chain) and the custody events | 🔨 WP4 |
-| (g) | Verifiable information that the products are deforestation-free | satellite check result + evidence report hash per plot | 🔨 WP4 |
-| (h) | Verifiable information that production was legal, incl. the right to use the area | permit + cutting-rights document hash (ADR-0011) | 🔨 WP4 |
+| (a) | Product description, trade name and type; for wood: common **and scientific** species names | product type → HS code (4403 roundwood, 4407 sawn wood); species of all ancestor log batches (trace), mapped to scientific names (spruce *Picea abies*, pine *Pinus sylvestris*, birch *Betula pendula*) | ✅ WP4 |
+| (b) | Quantity (net mass, and volume where applicable) | batch volume on-chain; mass derived with a documented density factor per species | ✅ WP4 |
+| (c) | Country of production | LV (plot registry; constant in the prototype) | ✅ WP4 |
+| (d) | Geolocation of **all** plots and the date or time range of production | off-chain GeoJSON per origin plot, verified against on-chain `geoHash`; time range from `BatchMinted` timestamps of ancestor log batches | ✅ WP4 |
+| (e), (f) | Supplier and customer (name, address, e-mail) | participant registry (name on-chain; contact details off-chain) and the custody events | ✅ WP4 |
+| (g) | Verifiable information that the products are deforestation-free | satellite check result + evidence report hash per plot | ✅ WP4 |
+| (h) | Verifiable information that production was legal, incl. the right to use the area | permit + cutting-rights document hash (ADR-0011) | ✅ WP4 |
 | Annex II | Reference numbers of upstream DDSs | not needed inside one shared ledger; noted for interoperability with the EU information system | ⏳ |
 
 ## 4. Architecture / non-functional

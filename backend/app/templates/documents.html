@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<h1>Off-chain documents</h1>
+<p class="muted">Only SHA-256 hashes are on-chain; the documents are stored here under their hash.
+  <a href="/documents/verify">Verify a document against the chain</a>.</p>
+<table>
+  <thead><tr><th>Hash</th><th>Used by</th><th>Stored copy</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><code>{{ r.hash[:18] }}…</code></td>
+      <td>{% for u in r.uses %}{{ u }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+      <td>{% if r.status == 'verified' %}<a href="/documents/{{ r.hash }}">{{ r.name }}</a>{% else %}<span class="badge {{ 'no' if r.status == 'corrupt' else 'warn' }}">{{ r.status }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<section>
+  <h2>Upload a document</h2>
+  <form method="post" action="/documents" enctype="multipart/form-data">
+    <input type="file" name="file" required> <button type="submit">Store</button>
+  </form>
+</section>
+{% endblock %}

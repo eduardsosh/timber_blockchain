@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_status.html" import ready_badge %}
+{% block title %}DDS #{{ dds.batch_id }}{% endblock %}
+{% block content %}
+<h1>DDS data — batch #{{ dds.batch_id }} {{ ready_badge(dds.eudr_ready) }}</h1>
+<p class="muted">{{ dds.statement_type }} · {{ dds.regulation }} · compiled in {{ dds.generated_in_ms }} ms ·
+  <a href="/dds/{{ dds.batch_id }}.json{% if customer %}?customer={{ customer | urlencode }}{% endif %}">download JSON</a> ·
+  <a href="/trace/{{ dds.batch_id }}">trace</a></p>
+{% if not dds.eudr_ready %}
+<div class="alert"><strong>Not EUDR-ready:</strong><ul>{% for r in dds.not_ready_reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if dds.warnings %}<div class="alert warnbox"><ul>{% for w in dds.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="get" class="inline">
+  <label>Customer (outside the ledger) <input name="customer" value="{{ customer }}"></label>
+  <button type="submit">Update</button>
+</form>
+
+<section>
+  <h2>(a) Product</h2>
+  <p>HS {{ dds.product.hs_code }} — {{ dds.product.hs_description }}; trade name “{{ dds.product.trade_name }}”.</p>
+  <table><thead><tr><th>Species</th><th>Scientific name</th><th>Share</th></tr></thead><tbody>
+  {% for s in dds.product.species %}<tr><td>{{ s.common_name }}</td><td><em>{{ s.scientific_name or '—' }}</em></td><td>{{ '%.0f' % (s.share * 100) }} %</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+<section>
+  <h2>(b) Quantity · (c) Country · (d) Period</h2>
+  <p>{{ '%.1f' % dds.quantity.volume_m3 }} m³ ≈ {{ '{:,}'.format(dds.quantity.net_mass_kg) }} kg
+    (density {{ dds.quantity.assumed_density_kg_per_m3 }} kg/m³, {{ dds.quantity.density_note }}).</p>
+  <p>Country of production: {{ dds.country_of_production }}.</p>
+  <p>Production: {{ dds.production_period['from'] }} – {{ dds.production_period.to }}
+    <small class="muted">({{ dds.production_period.basis }})</small></p>
+</section>
+<section>
+  <h2>(e)(f) Operator, supplier, customer</h2>
+  <table><thead><tr><th></th><th>Name</th><th>Address</th><th>E-mail</th></tr></thead><tbody>
+  {% for label, p in [('Operator (holder)', dds.operator), ('Supplier', dds.supplier), ('Customer', dds.customer)] %}
+    <tr><td>{{ label }}</td><td>{{ p.name if p else '—' }}</td><td>{{ (p or {}).get('postal_address') or '—' }}</td><td>{{ (p or {}).get('email') or '—' }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<section>
+  <h2>(d)(g)(h) Plots, deforestation-free evidence, legality</h2>
+  {% for p in dds.plots %}
+  <div class="card wide">
+    <strong>#{{ p.plot_id }} {{ p.label }}</strong> ({{ p.country }}) —
+    {% if p.eudr_compliant %}<span class="badge ok">compliant</span>{% else %}<span class="badge no">not compliant</span>{% endif %}
+    <ul>
+      <li>Geolocation: centroid {{ p.geolocation.centroid }}, ≈ {{ p.geolocation.area_ha }} ha,
+        hash <code>{{ p.geolocation.on_chain_hash }}</code>
+        {% if p.geolocation.verified %}<span class="badge ok">verified</span>{% else %}<span class="badge warn">file not verified</span>{% endif %}
+        {% if p.geolocation.geojson %}<details><summary>GeoJSON</summary><pre>{{ p.geolocation.geojson | tojson(indent=1) }}</pre></details>{% endif %}</li>
+      <li>Satellite check (cut-off {{ p.deforestation_free.cutoff_date }}):
+        {% if not p.deforestation_free.check_done %}none{% elif p.deforestation_free.passed %}passed{% else %}<strong>FAILED</strong>{% endif %}
+        {% if p.deforestation_free.checked_at %}at {{ p.deforestation_free.checked_at }}{% endif %}
+        {% if p.deforestation_free.evidence_hash %}· evidence <code>{{ p.deforestation_free.evidence_hash }}</code>
+          {% if p.deforestation_free.evidence_verified %}<span class="badge ok">verified</span>{% else %}<span class="badge warn">not verified</span>{% endif %}
+          · <a href="/documents/{{ p.deforestation_free.evidence_hash }}">download</a>{% endif %}</li>
+      <li>Permit: {{ p.legality.permit_number or '—' }} ({{ p.legality.permit_issuer or '—' }}), planned {{ p.legality.planned_volume_m3 }} m³,
+        valid until {{ p.legality.valid_until or '—' }}
+        {% if p.legality.permit_doc_hash %}· <code>{{ p.legality.permit_doc_hash }}</code>
+          {% if p.legality.permit_doc_verified %}<span class="badge ok">verified</span>{% else %}<span class="badge warn">not verified</span>{% endif %}
+          · <a href="/documents/{{ p.legality.permit_doc_hash }}">download</a>{% endif %}</li>
+    </ul>
+  </div>
+  {% endfor %}
+</section>
+<section>
+  <h2>Custody history</h2>
+  <table><thead><tr><th>Time</th><th>Event</th><th>Batch</th><th>From</th><th>To / by</th></tr></thead><tbody>
+  {% for c in dds.custody_history %}<tr><td>{{ c.time }}</td><td>{{ c.event }}</td><td>#{{ c.batch_id }}</td><td>{{ c.from or '' }}</td><td>{{ c.to or '' }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

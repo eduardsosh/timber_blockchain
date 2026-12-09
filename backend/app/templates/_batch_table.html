@@ -1,0 +1,15 @@
+{% if batches %}
+<table>
+  <thead><tr><th>Batch</th><th>Species</th><th>Volume</th><th>Holder</th><th>Status</th><th>EUDR</th><th></th></tr></thead>
+  <tbody>
+  {% for b in batches %}
+    <tr>
+      <td>#{{ b.id }}</td><td>{{ b.species }}</td><td>{{ b.volume | m3 }}</td><td>{{ name_of(b.holder) }}</td>
+      <td>{{ b.status.name | lower }}</td>
+      <td>{% if ready[b.id] %}<span class="badge ok">ready</span>{% else %}<span class="badge no">not ready</span>{% endif %}</td>
+      <td><a href="/trace/{{ b.id }}">trace</a>{% if can_dds is not defined or can_dds %} · <a href="/dds/{{ b.id }}">DDS</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No batches.</p>{% endif %}
