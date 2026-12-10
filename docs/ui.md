@@ -74,5 +74,6 @@ pages to `NAV` in `backend/app/web.py`.
 - Reads are not paginated or cached: each page reads all plots, permits and batches. Fine for a
   demo; slow with thousands of tokens on a real chain (an indexer would be the fix).
 - Fake-ledger data resets on every server reload.
-- Not done yet: click through the UI on `LEDGER=chain` (M2; the contracts and `ChainLedger` are
-  merged and the shared suite passes on chain) and screenshots for the paper appendix.
+- Runs on the real chain (M2, checked 11.12: `test_ui_flows.py` and `test_web.py` pass with the app
+  on a seeded Hardhat chain, and `python dev.py` serves the full demo). Screenshots for the paper
+  appendix are taken by hand from that run.

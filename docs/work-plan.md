@@ -39,7 +39,7 @@ How to start on yours: [development.md](development.md#where-your-work-plugs-in)
 
 ### WP0 — Foundation & integration · owner: **Eduards** · Tue evening (+ integration Thu/Fri)
 Skills: everything a bit. Must be merged **Tuesday night** — everyone else starts from it.
-Status: done in PR `feature/wp0-foundation` (except the Thu–Fri integration items).
+Status: done in PR `feature/wp0-foundation`; integration done 11.12 (`python dev.py` runs node → deploy → demo scenario → web app, `v1.0` tagged).
 - Repo skeleton (`contracts/`, `backend/`, `scripts/`), Hardhat project initialised and compiling.
 - `contracts/contracts/interfaces/ITimberRegistry.sol`, `IBatchToken.sol` — errors, events, signatures from the spec.
 - `backend/`: FastAPI app, config, `ledger/base.py` (interface + dataclasses + `LedgerError`),
@@ -67,7 +67,7 @@ with WP1 merged (PR #13) the shared suite also passes on chain.
 ### WP3 — Supply-chain UI · owner: **Kristiāns** · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
 Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md),
-[ADR-0012](decisions/0012-wp3-ui-conventions.md)); the Thursday items remain.
+[ADR-0012](decisions/0012-wp3-ui-conventions.md)); runs on `LEDGER=chain` (checked 11.12). Screenshots for the paper: by hand.
 - Dashboard per role: my batches, incoming offers, pending outgoing offers.
 - Forest owner: register plot (GeoJSON upload) and list plots with check status.
 - Harvester: list my permits (remaining planned volume per plot), mint log batch (choose plots, **volume per plot**, species, delivery note).
@@ -79,7 +79,7 @@ Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md)
 ### WP4 — Evidence: trace, DDS, documents, oracles · owner: **Alija** · Wed → Thu
 Skills: Python. Works on `--fake` until Thu.
 Status: done on the fake ledger in PR #9 ([tracing-and-dds.md](tracing-and-dds.md),
-[ADR-0013](decisions/0013-evidence-derivations.md)); the run on `LEDGER=chain` remains.
+[ADR-0013](decisions/0013-evidence-derivations.md)); runs on `LEDGER=chain` (checked 11.12).
 - `oracles/permit_registry.py` (mock State Forest Service: fixtures for permits P-0815, P-0932, …; "import permit" action),
   `oracles/satellite.py` (mock 2020 check: deterministic result from the geometry, plus one plot that fails for the demo).
 - `documents.py`: store upload by SHA-256, download, verify-against-hash page.
@@ -96,6 +96,9 @@ Status: done on the fake ledger in PR #9 ([tracing-and-dds.md](tracing-and-dds.m
 | Thu 10.12 18:00 | **M2 Real chain** | `ChainLedger` complete, shared suite green on chain, demo scenario runs on chain, UI works on chain. |
 | Thu 10.12 night | **Feature freeze** | Only bug fixes and docs after this. |
 | Fri 11.12 | **M3 Submit** | Each member does a fresh clone + setup on their own machine (Linux and Windows covered), README verified, `v1.0` tagged, repo submitted. |
+
+Status 11.12: M0–M2 reached; M3 — `v1.0` tagged, fresh clone and setup checked on Linux, Windows
+covered by CI; each member's own fresh-clone check is still worth doing before submission.
 
 Daily: short sync message in the group chat — what I merged, what I'm blocked on.
 
