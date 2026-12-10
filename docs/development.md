@@ -78,20 +78,16 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 - HTMX is loaded on every page (`hx-post`, `hx-target`, `hx-swap`) — use it for accept/cancel
   buttons and the live volume check; plain forms are fine elsewhere.
 
-### WP4 — Evidence
-- **Read [ADR-0012](decisions/0012-wp3-ui-conventions.md) first** — WP3 already decided some
-  formats you build on.
-- `backend/app/oracles/` — stubs exist; make them realistic (fixtures, evidence reports whose hash
-  goes on-chain). The UI already calls `satellite.check(label, feature)` on plot registration
-  (`routes/plots.py: run_satellite_check`, stores a JSON evidence report) and
-  `permit_registry.lookup(number)` / `PERMITS` on permit import (`routes/harvest.py`). Keep
-  those signatures or update the callers.
-- `backend/app/documents.py` — **exists** (minimal, from WP3): `store`, `store_json`, `path_for`.
-  Extend it (download route, verify page); keep those three functions compatible.
-- Trace page: register it with `name="trace"` and a `token_id` path parameter; WP3's batch ids
-  then link to it automatically (`web.trace_url`).
-- `backend/app/services/trace.py`, `dds.py` (new) + routes/templates for trace, DDS and auditor views.
-- `scripts/demo_scenario.py` — the full story; can build on `backend/app/dev_seed.py`.
+### WP4 — Evidence  (done on the fake — see [tracing-and-dds.md](tracing-and-dds.md), [ADR-0013](decisions/0013-evidence-derivations.md))
+- Oracle actions (mocks) in `backend/app/oracles/`: `satellite.check_plot` (check + stored
+  evidence report + `recordCheck`) and `permit_registry.import_permit` (stored permit document +
+  `recordPermit`). The UI routes (`plots.py`, `harvest.py`) and the seed scripts all call these.
+- `backend/app/documents.py`: `DocumentStore` (content-addressed, `DATA_DIR/documents/`); the
+  module helpers `store`, `store_json`, `path_for` are used by the WP3 routes.
+- `backend/app/services/trace.py`, `dds.py` + `routes/evidence.py` (trace page named `trace`,
+  DDS, auditor view, documents/verify).
+- Demo data: `backend/app/demo_scenario.py` (`SEED=full`, used by `dev.py`), runnable headless via
+  `scripts/demo_scenario.py`; `app/dev_seed.py` is the minimal set (`SEED=1`).
 
 ## Conventions
 

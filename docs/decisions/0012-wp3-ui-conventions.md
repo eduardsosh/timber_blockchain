@@ -1,6 +1,6 @@
 # 0012. Supply-chain UI conventions and WP3 integration decisions
 
-- Status: Accepted
+- Status: Accepted; items 6, 7 and 10 amended by WP4 (see the note at the end)
 - Date: 2026-12-08
 
 ## Context
@@ -34,18 +34,22 @@ what). The details are in [`docs/ui.md`](../ui.md).
    off-chain in canonical JSON, and `geoHash` = `sha256_json(feature)` (the same function
    `dev_seed` uses), so the stored file's SHA-256 equals the on-chain hash. If the label field is
    empty, the label comes from `properties.label`.
-6. **Satellite check:** runs automatically right after `registerPlot` (`plots.run_satellite_check`).
-   It calls `oracles.satellite.check` and writes `recordCheck` through the `oracle` account. The
-   evidence hash is the hash of a stored JSON evidence report (`type: deforestation-check`, plot
-   id, label, geoHash, passed, reason). This matches the flow in `architecture.md` §4.
+6. **Satellite check:** runs automatically right after `registerPlot`
+   (`oracles.satellite.check_plot`). It runs the mock check and writes `recordCheck` through the
+   `oracle` account. The evidence hash is the hash of a stored JSON evidence report
+   (`type: deforestation_check_report`: provider, cut-off date, plot id and label, geometry hash,
+   result, finding, checked at). This matches the flow in `architecture.md` §4.
 7. **Permit import** (how ADR-0011 looks in the UI): the harvester types a permit number on
    `/permits`. The backend looks it up in `oracles.permit_registry` (plots + planned volume per
    plot) and writes `recordPermit` through the `oracle` account. If a plot's permit is still
-   valid, the ledger refuses it (`PlotAlreadyPermitted`). The permit
-   document is `{"permit": "<number>"}` (as in `dev_seed`), so `docHash` identifies the permit
-   number. That hash is used to show the number and to reject a second import of the same
-   permit. The permit's plots are matched to registered plots by label; if any is missing, the
-   import is refused.
+   valid, the ledger refuses it (`PlotAlreadyPermitted`). The import itself is
+   `oracles.permit_registry.import_permit`, shared with the seed scripts. The permit document is a
+   full JSON record (`type: felling_permit`: number, issuer, legal basis, cutting-rights holder,
+   felling sites with planned volume, issued at / valid until); its hash is the on-chain
+   `docHash`. The UI reads the number back from the stored document to show it and to reject a
+   second import of the same permit, and refuses a permit issued to a different harvester. The
+   permit's plots are matched to registered plots by label; if any is missing, the import is
+   refused.
 8. **Mint form = one row per plot of the permit** (ADR-0009): the harvester enters the m³ taken from
    each plot, as on the delivery note; empty rows are left out, and the batch volume is the sum.
    Plots that are not compliant or have no remaining planned volume are disabled. Permit pages
@@ -54,9 +58,11 @@ what). The details are in [`docs/ui.md`](../ui.md).
    (sawing report), the user enters a reference number and may upload a file. With a file, the
    hash is the file's SHA-256. Without one, the backend stores a generated JSON record
    (`type: delivery-note` / `sawing-report`) and uses its hash.
-10. **`app/documents.py`** was created by WP3 as a minimal store: `store(bytes)`, `store_json(obj)`,
-   `path_for(hash)`, with files under `DATA_DIR/uploads/<sha256 without 0x>`. **WP4 owns it** and
-   adds download and verification. These three functions must stay compatible.
+10. **`app/documents.py`** was created by WP3 as a minimal store. **WP4 owns it** and replaced it
+   with a content-addressed `DocumentStore` (files under `DATA_DIR/documents/<sha256 without
+   0x>.bin` plus a `.name` file with the original filename, re-hashed on read), download and
+   verification. The module-level helpers `store(bytes)`, `store_json(obj)` and `path_for(hash)`
+   used by the WP3 routes are kept and write to the same store.
 
 **Custody and transform**
 11. The offer form lists only participants with custody roles (harvester, haulier, sawmill,
@@ -89,3 +95,9 @@ what). The details are in [`docs/ui.md`](../ui.md).
   `ChainLedger` follows the spec.
 - Paper: the oracle writes come from the backend acting as the State Forest Service and the
   satellite provider. This is a prototype shortcut (oracle problem, architecture §5).
+
+## Amendment (WP4, PR #9)
+WP4 changed three formats in one go, as the consequences above require: the store location
+(item 10), the satellite evidence report (item 6) and the permit document (item 7). The items
+above describe the current state; how the evidence is used for trace and DDS is in
+[ADR-0013](0013-evidence-derivations.md) and [tracing-and-dds.md](../tracing-and-dds.md).
