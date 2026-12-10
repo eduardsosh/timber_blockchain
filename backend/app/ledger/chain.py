@@ -2,9 +2,7 @@
 
 WP0 provides the plumbing (connection, signing with custodial demo keys, decoding Solidity custom
 errors into LedgerError, time travel) and two worked examples (`register_participant`,
-`participant`). The remaining methods:
-- WP1: registry methods            (marked "WP1")
-- WP2: batch methods + events()     (marked "WP2", done)
+`participant`). WP1 adds the registry methods, WP2 the batch methods and events().
 
 Done = `LEDGER_TEST_CHAIN=1 pytest` passes (tests/test_ledger_contract.py against a running node
 with freshly deployed contracts).
@@ -162,45 +160,77 @@ class ChainLedger(LedgerService):
 
     # ================================================================== WP1: registry
     def participants(self) -> list[Participant]:
-        raise NotImplementedError("WP1: read ParticipantRegistered events, then participant()")
+        logs = self.registry.events.ParticipantRegistered().get_logs(from_block=0)
+        return [self.participant(log["args"]["account"]) for log in logs]
 
     def register_plot(self, actor: str, geo_hash: str, label: str) -> int:
-        # Hint: receipt = self._transact(actor, self.registry.functions.registerPlot(
-        #           hash_to_bytes(geo_hash), label))
-        #       return self._event_args(receipt, self.registry, "PlotRegistered")[0]["plotId"]
-        raise NotImplementedError("WP1")
+        fn = self.registry.functions.registerPlot(hash_to_bytes(geo_hash), label)
+        receipt = self._transact(actor, fn)
+        return int(self._event_args(receipt, self.registry, "PlotRegistered")[0]["plotId"])
 
     def record_check(self, actor: str, plot_id: int, passed: bool, evidence_hash: str) -> None:
-        raise NotImplementedError("WP1")
+        fn = self.registry.functions.recordCheck(plot_id, passed, hash_to_bytes(evidence_hash))
+        self._transact(actor, fn)
 
     def record_permit(
         self, actor, harvester, plot_ids, planned_volumes, valid_until, doc_hash
     ) -> int:
-        raise NotImplementedError("WP1")
+        fn = self.registry.functions.recordPermit(
+            Web3.to_checksum_address(harvester),
+            list(plot_ids),
+            list(planned_volumes),
+            valid_until,
+            hash_to_bytes(doc_hash),
+        )
+        receipt = self._transact(actor, fn)
+        return int(self._event_args(receipt, self.registry, "PermitRecorded")[0]["permitId"])
 
     def get_plot(self, plot_id: int) -> Plot:
-        raise NotImplementedError("WP1")
+        owner, geo_hash, label, check_done, check_passed, checked_at, evidence_hash = self._call(
+            self.registry.functions.getPlot(plot_id)
+        )
+        return Plot(
+            id=plot_id,
+            owner=Web3.to_checksum_address(owner),
+            geo_hash=bytes_to_hash(geo_hash),
+            label=label,
+            check_done=check_done,
+            check_passed=check_passed,
+            checked_at=int(checked_at),
+            evidence_hash=bytes_to_hash(evidence_hash),
+        )
 
     def plot_count(self) -> int:
-        raise NotImplementedError("WP1")
+        return int(self._call(self.registry.functions.plotCount()))
 
     def get_permit(self, permit_id: int) -> Permit:
-        raise NotImplementedError("WP1")
+        harvester, plot_ids, planned, used, valid_until, doc_hash = self._call(
+            self.registry.functions.getPermit(permit_id)
+        )
+        return Permit(
+            id=permit_id,
+            harvester=Web3.to_checksum_address(harvester),
+            plot_ids=[int(x) for x in plot_ids],
+            planned_volumes=[int(x) for x in planned],
+            used_volumes=[int(x) for x in used],
+            valid_until=int(valid_until),
+            doc_hash=bytes_to_hash(doc_hash),
+        )
 
     def permit_count(self) -> int:
-        raise NotImplementedError("WP1")
+        return int(self._call(self.registry.functions.permitCount()))
 
     def permit_covers_plot(self, permit_id: int, plot_id: int) -> bool:
-        raise NotImplementedError("WP1")
+        return bool(self._call(self.registry.functions.permitCoversPlot(permit_id, plot_id)))
 
     def latest_permit_of(self, plot_id: int) -> int:
-        raise NotImplementedError("WP1")
+        return int(self._call(self.registry.functions.latestPermitOf(plot_id)))
 
     def is_permit_valid(self, permit_id: int) -> bool:
-        raise NotImplementedError("WP1")
+        return bool(self._call(self.registry.functions.isPermitValid(permit_id)))
 
     def is_plot_compliant(self, plot_id: int) -> bool:
-        raise NotImplementedError("WP1")
+        return bool(self._call(self.registry.functions.isPlotCompliant(plot_id)))
 
     # ================================================================== WP2: batches
     def mint_from_permit(self, actor, permit_id, plot_ids, volumes, species, doc_hash) -> int:

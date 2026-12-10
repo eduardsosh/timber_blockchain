@@ -21,7 +21,7 @@ npm install --prefix contracts
 | Command | What you get |
 |---|---|
 | `python dev.py --fake` | Web app on http://127.0.0.1:8000 with the in-memory `FakeLedger` and demo data. No Node needed. Auto-reloads on code changes; data resets on every reload. |
-| `python dev.py` | Starts a Hardhat node, deploys the contracts, loads demo data, starts the web app on the real chain. *(Needs WP1's deploy script.)* |
+| `python dev.py` | Starts a Hardhat node, deploys the contracts, loads demo data, starts the web app on the real chain. |
 | `python dev.py --no-seed` | Same, but with an empty ledger. |
 
 Log in by picking a company — there are no passwords (ADR-0004).
@@ -46,7 +46,7 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 
 ## Where your work plugs in
 
-### WP1 — TimberRegistry
+### WP1 — TimberRegistry  (done — see [timber-registry.md](timber-registry.md))
 - Implement `contracts/contracts/TimberRegistry.sol` (`is AccessControl, ITimberRegistry`; constants from `interfaces/Roles.sol`).
 - Tests in `contracts/test/TimberRegistry.ts` — copy the style of `test/Interfaces.ts`
   (`const { ethers } = await network.create();`). Use `revertedWithCustomError`.
