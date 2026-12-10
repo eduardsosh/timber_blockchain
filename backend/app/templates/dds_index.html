@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}DDS{% endblock %}
+{% block content %}
+<h1>Due diligence statement data</h1>
+<p class="muted">Pick a batch. {% if me.role.value == 'AUDITOR' %}Read-only view of all batches.{% else %}Batches you hold.{% endif %}</p>
+{% include "_batch_table.html" %}
+{% endblock %}

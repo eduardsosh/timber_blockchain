@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+<h1>Batch search (read-only)</h1>
+<form method="get" action="/trace">
+  <label>Batch id <input type="number" name="batch" min="1" required></label>
+  <button type="submit">Trace</button>
+</form>
+<section><h2>All batches</h2>{% include "_batch_table.html" %}</section>
+{% endblock %}

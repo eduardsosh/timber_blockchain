@@ -15,24 +15,23 @@ from fastapi.responses import RedirectResponse
 
 from app import documents
 from app.accounts import DemoAccount
-from app.hashing import sha256_json
 from app.ledger.base import LedgerError, LedgerService, Permit
 from app.oracles import permit_registry
 from app.web import FormError, current_account, flash, get_ledger, m3_exact, parse_m3, render
 
 router = APIRouter()
 
-DAY = 24 * 3600
 SPECIES = ["spruce logs", "pine logs", "birch logs", "aspen logs", "black alder logs", "oak logs"]
 
 
-def permit_document(number: str) -> dict:
-    return {"permit": number}
-
-
-def permit_numbers() -> dict[str, str]:
-    """docHash -> permit number, for every permit the mock registry knows."""
-    return {sha256_json(permit_document(n)): n for n in permit_registry.PERMITS}
+def permit_numbers(ledger: LedgerService) -> dict[str, str]:
+    """docHash -> permit number for every permit on the ledger, read from the permit documents."""
+    store = documents.default_store()
+    return {
+        p.doc_hash: str(doc["number"])
+        for p in ledger.list_permits()
+        if (doc := store.get_json(p.doc_hash)) and "number" in doc
+    }
 
 
 def my_permits(ledger: LedgerService, me: DemoAccount) -> list[Permit]:
@@ -41,32 +40,24 @@ def my_permits(ledger: LedgerService, me: DemoAccount) -> list[Permit]:
 
 
 def import_permit(ledger: LedgerService, me: DemoAccount, number: str) -> int:
-    """Look the permit up in the mock registry and record it on-chain via the oracle account."""
+    """Look the permit up in the mock registry and record it on-chain via the oracle account
+    (permit_registry.import_permit stores the permit document and records its hash)."""
     number = number.strip().upper()
     record = permit_registry.lookup(number)
     if record is None:
         raise FormError(f"Permit “{number}” was not found in the State Forest Service registry.")
-    doc_hash = sha256_json(permit_document(number))
-    if any(p.doc_hash == doc_hash for p in ledger.list_permits()):
+    if record.holder_key != me.key:
+        raise FormError(f"Permit {number} was issued to a different harvester.")
+    if number in permit_numbers(ledger).values():
         raise FormError(f"Permit {number} has already been imported.")
-    by_label = {}
-    for plot in ledger.list_plots():
-        by_label.setdefault(plot.label, plot.id)
-    missing = [lbl for lbl in record.planned_volumes if lbl not in by_label]
+    registered = {p.label for p in ledger.list_plots()}
+    missing = [lbl for lbl in record.planned_volumes if lbl not in registered]
     if missing:
         raise FormError(
             f"Permit {number} covers plots that are not registered yet: {', '.join(missing)}. "
             "The forest owner must register them first."
         )
-    documents.store_json(permit_document(number))
-    return ledger.record_permit(
-        "oracle",
-        me.address,
-        [by_label[lbl] for lbl in record.planned_volumes],
-        list(record.planned_volumes.values()),
-        ledger.now() + record.valid_days * DAY,
-        doc_hash,
-    )
+    return permit_registry.import_permit(ledger, documents.default_store(), number)
 
 
 # ---------------------------------------------------------------------- permits
@@ -78,7 +69,7 @@ def _permits_page(request, ledger, me, status_code=200, **extra):
         status_code=status_code,
         permits=permits,
         valid={p.id: ledger.is_permit_valid(p.id) for p in permits},
-        numbers=permit_numbers(),
+        numbers=permit_numbers(ledger),
         known=sorted(permit_registry.PERMITS),
         **extra,
     )
@@ -128,7 +119,7 @@ def _mint_page(request, ledger, me, permit_id: int | None, status_code=200, **ex
         selected=selected,
         plots=plots,
         compliant={p.id: ledger.is_plot_compliant(p.id) for p in plots},
-        numbers=permit_numbers(),
+        numbers=permit_numbers(ledger),
         species_options=SPECIES,
         remaining_total=remaining_total,
         form=extra.pop("form", {}),

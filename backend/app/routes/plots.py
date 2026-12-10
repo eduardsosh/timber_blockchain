@@ -20,7 +20,6 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from app import documents
 from app.accounts import DemoAccount
 from app.dev_seed import demo_plot_geojson
-from app.hashing import sha256_json
 from app.ledger.base import LedgerError, LedgerService
 from app.oracles import satellite
 from app.web import FormError, current_account, flash, get_ledger, render
@@ -63,23 +62,6 @@ def parse_geojson(data: bytes) -> dict[str, Any]:
     return obj
 
 
-def run_satellite_check(ledger: LedgerService, plot_id: int, label: str, feature: dict) -> bool:
-    """Mock oracle: run the 2020 cut-off check and record it on-chain as the `oracle` account."""
-    result = satellite.check(label, feature)
-    evidence = {
-        "type": "deforestation-check",
-        "source": "mock satellite service (TimberTrace prototype)",
-        "cutoff": "2020-12-31",
-        "plotId": plot_id,
-        "label": label,
-        "geoHash": sha256_json(feature),
-        "passed": result.passed,
-        "reason": result.reason,
-    }
-    ledger.record_check("oracle", plot_id, result.passed, documents.store_json(evidence))
-    return result.passed
-
-
 def _page(request: Request, ledger: LedgerService, me: DemoAccount, status_code=200, **extra):
     mine = me.address.lower()
     plots = [p for p in ledger.list_plots() if p.owner.lower() == mine]
@@ -116,7 +98,7 @@ async def register_plot(
         plot_id = ledger.register_plot(me.key, geo_hash, label)
     except (FormError, LedgerError) as e:
         return _page(request, ledger, me, status_code=400, error=e, label=label)
-    passed = run_satellite_check(ledger, plot_id, label, feature)
+    passed = satellite.check_plot(ledger, documents.default_store(), plot_id).passed
     if passed:
         flash(request, f"Plot “{label}” registered (#{plot_id}). Deforestation check passed.")
     else:

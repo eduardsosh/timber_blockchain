@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Verify document{% endblock %}
+{% block content %}
+<h1>Verify a document against the chain</h1>
+<form method="post" action="/documents/verify" enctype="multipart/form-data">
+  <p>Choose a file; its SHA-256 is computed here (the file is not stored) and looked up in the on-chain records.</p>
+  <input type="file" name="file" required> <button type="submit">Verify</button>
+</form>
+<form method="get" action="/documents/verify" class="inline">
+  <label>…or a hash <input name="hash" size="70" placeholder="0x…"></label> <button type="submit">Look up</button>
+</form>
+{% if result %}
+<section>
+  <h2>Result</h2>
+  {% if result.filename %}<p>File: {{ result.filename }}</p>{% endif %}
+  <p>SHA-256: <code>{{ result.hash }}</code></p>
+  {% if result.error %}<div class="alert">{{ result.error }}</div>
+  {% elif result.uses %}
+    <div class="ok-box"><strong>✔ Matches the ledger:</strong>
+      <ul>{% for u in result.uses %}<li>{{ u }}</li>{% endfor %}</ul></div>
+    {% if result.status == 'verified' %}<p><a href="/documents/{{ result.hash }}">Download stored copy</a></p>{% endif %}
+  {% else %}
+    <div class="alert"><strong>✘ No on-chain record has this hash</strong> — the document is unknown or has been altered.</div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

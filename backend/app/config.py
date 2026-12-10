@@ -27,6 +27,7 @@ class Settings:
     deployment_file: Path
     data_dir: Path
     seed: bool
+    seed_full: bool  # SEED=full: whole demo story (app/demo_scenario.py), else minimal data
     session_secret: str
 
 
@@ -43,5 +44,6 @@ def get_settings() -> Settings:
         deployment_file=path("DEPLOYMENT_FILE", "../contracts/deployments/localhost.json"),
         data_dir=path("DATA_DIR", "./data"),
         seed=os.getenv("SEED", "1") not in ("0", "false", "False", ""),
+        seed_full=os.getenv("SEED", "1").lower() == "full",
         session_secret=os.getenv("SESSION_SECRET", "dev-only-not-secret"),
     )

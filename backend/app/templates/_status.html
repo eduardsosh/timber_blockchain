@@ -1,0 +1,8 @@
+{% macro doc_badge(status) -%}
+  {% if status == 'verified' %}<span class="badge ok">hash verified</span>
+  {% elif status == 'corrupt' %}<span class="badge no">content ≠ hash</span>
+  {% else %}<span class="badge warn">not stored</span>{% endif %}
+{%- endmacro %}
+{% macro ready_badge(ok) -%}
+  {% if ok %}<span class="badge ok">EUDR-ready</span>{% else %}<span class="badge no">not EUDR-ready</span>{% endif %}
+{%- endmacro %}

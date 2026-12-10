@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_status.html" import doc_badge, ready_badge %}
+{% block title %}Trace #{{ trace.root.batch.id }}{% endblock %}
+{% macro node(n) %}
+  <li>
+    <div class="node">
+      <a href="/trace/{{ n.batch.id }}"><strong>#{{ n.batch.id }}</strong></a>
+      {{ n.batch.species }} · {{ n.batch.volume | m3 }} ·
+      {{ n.batch.status.name | lower }} · held by {{ name_of(n.batch.holder) }}
+      {% if n.is_log %}<span class="badge info">log batch</span>{% endif %}
+      <small class="muted">doc {{ doc_badge(n.doc.status) }}</small>
+      <small class="muted">{% for e in n.events %}{{ e.name }}{% if not loop.last %} → {% endif %}{% endfor %}</small>
+      {% if n.is_log %}<br><small>plots {{ n.batch.origin_plots | join(', ') }}</small>{% endif %}
+    </div>
+    {% if n.parents %}<ul class="tree">{% for p in n.parents %}{{ node(p) }}{% endfor %}</ul>{% endif %}
+  </li>
+{% endmacro %}
+{% block content %}
+<h1>Trace of batch #{{ trace.root.batch.id }} {{ ready_badge(trace.ready) }}</h1>
+<p>{{ trace.root.batch.species }} · {{ trace.root.batch.volume | m3 }} · held by {{ name_of(trace.root.batch.holder) }}
+  {% if can_dds %}· <a href="/dds/{{ trace.root.batch.id }}">DDS data</a>{% endif %}</p>
+
+{% if not trace.ready %}
+<div class="alert"><strong>Why not EUDR-ready:</strong>
+  <ul>{% for r in trace.reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if trace.warnings %}
+<div class="alert warnbox"><strong>Evidence gaps (off-chain):</strong>
+  <ul>{% for w in trace.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<section>
+  <h2>Provenance (batch → parents → log batches)</h2>
+  <ul class="tree root">{{ node(trace.root) }}</ul>
+</section>
+
+<section>
+  <h2>Origin plots</h2>
+  <table>
+    <thead><tr><th>Plot</th><th>Geolocation</th><th>Deforestation check</th><th>Permit</th><th>Compliant</th></tr></thead>
+    <tbody>
+    {% for pid, ev in trace.plots.items() %}
+      <tr>
+        <td>#{{ pid }} {{ ev.plot.label }}</td>
+        <td>{{ doc_badge(ev.geo_status) }}</td>
+        <td>{% if not ev.plot.check_done %}none{% elif ev.plot.check_passed %}passed{% else %}<strong>FAILED</strong>{% endif %}
+            {% if ev.plot.check_done %}{{ doc_badge(ev.evidence_status) }}{% endif %}</td>
+        <td>{% if ev.permit %}{{ (ev.permit_doc or {}).get('number', '#' ~ ev.permit.id) }} {{ doc_badge(ev.permit_status) }}{% else %}none{% endif %}</td>
+        <td>{% if ev.compliant %}<span class="badge ok">yes</span>{% else %}<span class="badge no">no</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

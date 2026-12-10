@@ -105,8 +105,8 @@ def deploy() -> None:
 
 
 def seed(env: dict[str, str]) -> None:
-    say("Loading demo data ...")
-    r = subprocess.run([sys.executable, "-m", "app.dev_seed"], cwd=BACKEND, env=env)
+    say("Loading the demo scenario (plots A–D -> E-1/E-2 + negative cases) ...")
+    r = subprocess.run([sys.executable, "-m", "app.demo_scenario"], cwd=BACKEND, env=env)
     if r.returncode != 0:
         say("WARNING: demo data could not be loaded (ChainLedger incomplete?). Continuing.")
 
@@ -123,7 +123,7 @@ def main() -> None:
     env = {
         **os.environ,
         "LEDGER": "fake" if args.fake else "chain",
-        "SEED": "0" if args.no_seed else "1",
+        "SEED": "0" if args.no_seed else "full",
         "PYTHONUTF8": "1",
     }
     chain: subprocess.Popen | None = None
