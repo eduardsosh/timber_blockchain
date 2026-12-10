@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.ledger.base import LedgerService
@@ -29,3 +30,15 @@ def ledger(request) -> LedgerService:
         yield chain
     finally:
         chain.revert_to(snap)
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    """Web app on a seeded FakeLedger; uploaded documents go to a temporary directory."""
+    monkeypatch.setenv("LEDGER", "fake")
+    monkeypatch.setenv("SEED", "1")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    from app.main import create_app
+
+    with TestClient(create_app()) as c:
+        yield c

@@ -1,0 +1,19 @@
+{% set rest = volume_in - volume_out %}
+<div class="balance {% if volume_in and volume_out and rest >= 0 and not problems %}ok{% elif volume_out > volume_in %}bad{% endif %}">
+  <dl>
+    <dt>Input</dt><dd>{{ volume_in | m3_exact }} <small class="muted">({{ n_inputs }} batch{{ '' if n_inputs == 1 else 'es' }})</small></dd>
+    <dt>Output</dt><dd>{{ volume_out | m3_exact }} <small class="muted">({{ n_outputs }} batch{{ '' if n_outputs == 1 else 'es' }})</small></dd>
+    <dt>{% if rest >= 0 %}Loss (sawdust, offcuts){% else %}Over by{% endif %}</dt><dd>{{ (rest if rest >= 0 else -rest) | m3_exact }}</dd>
+  </dl>
+  {% if volume_out > volume_in %}
+    <p><strong>Output volume exceeds input volume</strong> — the contract will reject this (volume conservation).</p>
+  {% elif not n_inputs %}
+    <p class="muted">Select at least one input batch.</p>
+  {% elif not n_outputs %}
+    <p class="muted">Add at least one output with a volume.</p>
+  {% else %}
+    <p>✓ Volume is conserved.</p>
+  {% endif %}
+  {% for p in problems %}<p class="error-text">{{ p }}</p>{% endfor %}
+  {% if origin %}<p class="muted small">Outputs will inherit origin plots: {% for pid in origin %}{{ plot_label(pid) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</div>

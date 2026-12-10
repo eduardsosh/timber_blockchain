@@ -1,0 +1,6 @@
+<tr>
+  <td><input name="out_species" list="output-species" value="{{ species }}" placeholder="sawn boards" aria-label="Output species"></td>
+  <td><input name="out_volume" inputmode="decimal" value="{{ volume }}" placeholder="m³" aria-label="Output volume (m³)" class="num"></td>
+  <td><button type="button" class="link" title="Remove this output"
+        onclick="var f=this.form; this.closest('tr').remove(); htmx.trigger(f, 'change')">remove</button></td>
+</tr>

@@ -21,3 +21,4 @@ in the paper's "analysis of alternatives" section).
 | [0009](0009-per-plot-planned-volume.md) | Volume cap per plot from the permit's planned volume | Accepted |
 | [0010](0010-compliance-judged-at-felling-time.md) | Plot compliance does not require a still-valid permit | Accepted |
 | [0011](0011-felling-registration-roles.md) | Owner registers plots; State Forest Service records permits | Accepted |
+| [0012](0012-wp3-ui-conventions.md) | Supply-chain UI conventions; oracle triggers, permit import, document hashes | Accepted |
