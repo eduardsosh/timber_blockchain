@@ -53,7 +53,7 @@ pages to `NAV` in `backend/app/web.py`.
 
 ## Demo walkthrough (fake or chain)
 
-1. `python dev.py --fake` (or `python dev.py` once WP1/WP2 are merged) → http://127.0.0.1:8000
+1. `python dev.py --fake` (or `python dev.py` for the real chain) → http://127.0.0.1:8000
 2. **Harvester** (MežaCirte SIA): dashboard shows L-17 (#1) and L-22 (#2) → *Offer* both to KokVedējs SIA.
 3. **Haulier**: *Accept* both → *Offer* to Zāģētava Vidzeme SIA. **Sawmill**: *Accept*.
 4. **Sawmill** → *Transform*: inputs #1 + #2, one output "sawn boards" 33 m³ (balance box shows
@@ -74,4 +74,5 @@ pages to `NAV` in `backend/app/web.py`.
 - Reads are not paginated or cached: each page reads all plots, permits and batches. Fine for a
   demo; slow with thousands of tokens on a real chain (an indexer would be the fix).
 - Fake-ledger data resets on every server reload.
-- Not done yet: run on `LEDGER=chain` after WP1/WP2 (M2) and screenshots for the paper appendix.
+- Not done yet: click through the UI on `LEDGER=chain` (M2; the contracts and `ChainLedger` are
+  merged and the shared suite passes on chain) and screenshots for the paper appendix.

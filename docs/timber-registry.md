@@ -41,7 +41,9 @@ runs against the chain with `LEDGER_TEST_CHAIN=1` ([development.md](development.
 - **Roles have two records.** `BatchToken` reads `participant(addr).role`, while the registry's own
   functions use AccessControl. The inherited `grantRole`, `revokeRole` and `renounceRole` change only
   the latter, so `revokeRole` does not stop a harvester from minting or a sawmill from transforming.
-  `registerParticipant` also does not validate the role id. There is no way to deregister a company.
+  `registerParticipant` also does not validate the role id: role `0` is `DEFAULT_ADMIN_ROLE`, so
+  registering with it makes the account an admin, and since its stored role is then 0 it can be
+  registered again. There is no way to deregister a company.
 - **No permit correction or revocation.** A wrong permit, or one whose planned volume is used up,
   blocks a new permit for its plots until `validUntil`.
 - **Little input validation on permits.** A `validUntil` in the past is accepted, and the registry

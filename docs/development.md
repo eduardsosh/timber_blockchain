@@ -47,20 +47,18 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 ## Where your work plugs in
 
 ### WP1 — TimberRegistry  (done — see [timber-registry.md](timber-registry.md))
-- Implement `contracts/contracts/TimberRegistry.sol` (`is AccessControl, ITimberRegistry`; constants from `interfaces/Roles.sol`).
-- Tests in `contracts/test/TimberRegistry.ts` — copy the style of `test/Interfaces.ts`
-  (`const { ethers } = await network.create();`). Use `revertedWithCustomError`.
-- `contracts/scripts/deploy.ts` — format of the output file is in [contract-spec.md](contract-spec.md#deployment-file).
-  Read ABIs from `artifacts/contracts/<Name>.sol/<Name>.json`.
-- Thursday: fill the `WP1` methods in `backend/app/ledger/chain.py` (`register_participant` and
-  `participant` are worked examples; `_transact`, `_call`, `_event_args` do the plumbing).
+- `contracts/contracts/TimberRegistry.sol` (`is AccessControl, ITimberRegistry`; constants from `interfaces/Roles.sol`).
+- Tests in `contracts/test/TimberRegistry.ts` (one per rule and per revert, plus one with the real `BatchToken`).
+- `contracts/scripts/deploy.ts` deploys and links both contracts, registers demo accounts 1–7 and
+  writes the file described in [contract-spec.md](contract-spec.md#deployment-file).
+- Registry methods of `backend/app/ledger/chain.py`; the shared suite passes on chain.
 
 ### WP2 — BatchToken
 - Implement `contracts/contracts/BatchToken.sol` (`is ERC721, IBatchToken`), constructor takes the
   registry address. Override `transferFrom`/`safeTransferFrom`/`approve`/`setApprovalForAll` to revert.
-- Until WP1 is merged, test against `contracts/contracts/mocks/MockTimberRegistry.sol` (write it:
-  a simple contract implementing the view functions with settable return values and recording
-  `consumePermitVolume(permitId, plotIds, volumes)`).
+- Unit tests run against `contracts/contracts/mocks/MockTimberRegistry.sol` (settable view results,
+  records `consumePermitVolume(permitId, plotIds, volumes)`); `TimberRegistry.ts` covers the
+  combination with the real registry.
 - Thursday: `WP2` methods in `chain.py`, incl. `events()`; gas report
   (`contracts/scripts/gas-report.ts`, `npm run gas-report`: gas used per business step from receipts).
 - Status: done, see [batch-token.md](batch-token.md) (how it works, limitations).
