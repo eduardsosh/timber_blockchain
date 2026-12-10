@@ -55,8 +55,10 @@ Skills: willing to learn Solidity; TypeScript tests.
 - `scripts/deploy.ts`: deploy both contracts, link them, register the 8 demo accounts, write `contracts/deployments/localhost.json`.
 - **Thu:** `ChainLedger` registry methods (web3.py) + make the shared suite's registry tests pass on chain.
 
-### WP2 — `BatchToken` contract · owner: _TBD_ · Wed → Thu
+### WP2 — `BatchToken` contract · owner: **Matīss** · Wed → Thu
 Skills: willing to learn Solidity; the most logic-heavy package.
+Status: done in PR #10 ([batch-token.md](batch-token.md)), tested against `MockTimberRegistry`; the
+chain run of the shared suite waits for WP1.
 - `BatchToken.sol`: ERC-721, `mintFromPermit` (volume per plot), `offer`/`cancelOffer`/`accept`, `transform`, `isEudrReady`, disabled direct transfers.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
 - **Thu:** `ChainLedger` batch methods + `events()` (read logs); `contracts/scripts/gas-report.ts` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).
@@ -73,8 +75,10 @@ Status: done on the fake ledger in `feature/wp3-supply-chain-ui` ([ui.md](ui.md)
 - Error display for `LedgerError` codes in human words; consistent styling.
 - **Thu:** switch to `LEDGER=chain`, fix what breaks; take screenshots for the paper appendix.
 
-### WP4 — Evidence: trace, DDS, documents, oracles · owner: _TBD_ · Wed → Thu
+### WP4 — Evidence: trace, DDS, documents, oracles · owner: **Alija** · Wed → Thu
 Skills: Python. Works on `--fake` until Thu.
+Status: done on the fake ledger in PR #9 ([tracing-and-dds.md](tracing-and-dds.md),
+[ADR-0013](decisions/0013-evidence-derivations.md)); the run on `LEDGER=chain` remains.
 - `oracles/permit_registry.py` (mock State Forest Service: fixtures for permits P-0815, P-0932, …; "import permit" action),
   `oracles/satellite.py` (mock 2020 check: deterministic result from the geometry, plus one plot that fails for the demo).
 - `documents.py`: store upload by SHA-256, download, verify-against-hash page.

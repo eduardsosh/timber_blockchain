@@ -15,6 +15,10 @@ Sources:
 
 Status: ✅ done · 🔨 work package in progress · ⏳ future work (stated in the paper)
 
+Hardhat tests are named by file and `describe`/`it` text. `BatchToken.ts` runs against
+`MockTimberRegistry`; rows whose rule lives in `TimberRegistry` (WP1) stay 🔨 until that contract
+and its tests are merged.
+
 ## 1. Business process (OP "Business process", PR "Solution")
 
 | ID | Requirement | Source | Implemented by | Verified by | WP | Status |
@@ -22,10 +26,10 @@ Status: ✅ done · 🔨 work package in progress · ⏳ future work (stated in 
 | BP1 | Forest owner registers a plot (felling site) with geolocation | OP 1, ADR-0011 | `registerPlot` (geo hash on-chain, GeoJSON off-chain) | `test_register_plot`, `test_plot_requires_geolocation`; UI: `test_register_plot_*` | WP1, WP3 | 🔨 |
 | BP2 | Felling permit from the State Forest Service is recorded, listing plots and planned volume per plot | OP 1, MK935 p.74/76.4, ADR-0009/0011 | `recordPermit` via mock VMD oracle | `test_record_permit`, `test_permit_volume_per_plot_required` | WP1, WP4 | 🔨 |
 | BP3 | Plot is checked against the 31 Dec 2020 deforestation cut-off using satellite data | OP 1, EUDR Art. 2(13), 3(a) | `recordCheck` via mock satellite oracle | `test_oracle_records_check`, `test_failed_check_is_not_compliant` | WP1, WP4 | 🔨 |
-| BP4 | Each truckload is registered as a batch (species, volume, origin plots) | OP 2 | `mintFromPermit` → ERC-721 token | `test_mint_log_batch`; UI: `test_mint_*` | WP2, WP3 | 🔨 |
-| BP5 | Every handover is signed by both sides | OP 2, PR | `offer` + `accept`; direct ERC-721 transfers revert | `test_offer_and_accept`, `test_only_recipient_accepts`, `test_cancel_offer`; UI: `test_offer_*`, `test_cancel_offer`, `test_wrong_recipient_*` | WP2, WP3 | 🔨 |
-| BP6 | Sawmill outputs inherit the origin plots of their inputs | OP 3 | `transform` (union of origin plots, parents recorded) | `test_transform_merges_and_inherits_origin`, `test_transform_split`; UI: `test_full_example_scenario_through_the_ui` | WP2, WP3 | 🔨 |
-| BP7 | Volumes balance at the sawmill — wood of unknown origin cannot be added silently | OP 3 | `transform`: Σ out ≤ Σ in | `test_transform_conserves_volume` | WP2 | 🔨 |
+| BP4 | Each truckload is registered as a batch (species, volume, origin plots) | OP 2 | `mintFromPermit` → ERC-721 token | `test_mint_log_batch`; Hardhat `BatchToken.ts`: "mints a log batch…"; UI: `test_mint_*` | WP2, WP3 | ✅ |
+| BP5 | Every handover is signed by both sides | OP 2, PR | `offer` + `accept`; direct ERC-721 transfers revert | `test_offer_and_accept`, `test_only_recipient_accepts`, `test_cancel_offer`; Hardhat `BatchToken.ts`: custody: offer / cancelOffer / accept (all), "…revert DirectTransferDisabled"; UI: `test_offer_*`, `test_cancel_offer`, `test_wrong_recipient_*` | WP2, WP3 | ✅ |
+| BP6 | Sawmill outputs inherit the origin plots of their inputs | OP 3 | `transform` (union of origin plots, parents recorded) | `test_transform_merges_and_inherits_origin`, `test_transform_split`; Hardhat `BatchToken.ts`: "merges/saws L-17 + L-22 into S-45…", "splits S-45 into E-1 + E-2…", "deduplicates origin plots…"; UI: `test_full_example_scenario_through_the_ui` | WP2, WP3 | ✅ |
+| BP7 | Volumes balance at the sawmill — wood of unknown origin cannot be added silently | OP 3 | `transform`: Σ out ≤ Σ in | `test_transform_conserves_volume`; Hardhat `BatchToken.ts`: "allows output < input… reverts VolumeNotConserved…" | WP2 | ✅ |
 | BP8 | Exporter sees the full history of a batch | OP 4 | trace service (parents → plots) + `events()` | `test_full_example_scenario` (+ WP4 tests) | WP4 | ✅ |
 | BP9 | Application compiles the data needed for the DDS | OP 4 | DDS service, see §3 | `test_dds_*` | WP4 | ✅ |
 | BP10 | Auditors can be given read access | OP 4 | AUDITOR role, `/audit` read-only view | `test_auditor_audit_view` | WP4 | ✅ |
@@ -34,12 +38,12 @@ Status: ✅ done · 🔨 work package in progress · ⏳ future work (stated in 
 
 | ID | Rule | Source | Implemented by | Verified by | Status |
 |---|---|---|---|---|---|
-| SC1 | Only a harvester with a valid permit can create log batches | OP | `mintFromPermit` role, holder and validity checks | `test_only_harvester_mints`, `test_only_permit_holder_mints`, `test_mint_with_expired_permit` | 🔨 |
-| SC2 | …up to the permitted volume — **per plot** (planned volume from the permit application) | OP, PR, MK935 p.76.4, ADR-0009 | `consumePermitVolume` | `test_mint_within_planned_volume_per_plot`, `test_failed_mint_consumes_nothing`, `test_plot_cannot_have_two_valid_permits` | 🔨 |
-| SC3 | Plots used for minting must be compliant | OP, PR | `mintFromPermit` → `isPlotCompliant` | `test_mint_requires_compliant_plot` | 🔨 |
-| SC4 | A batch moves only when the holder sends and the receiver accepts | OP | `offer`/`accept` | §1 BP5 tests, `test_new_offer_replaces_old` | 🔨 |
-| SC5 | Splits and merges conserve volume; consumed batches are retired | OP | `transform` | `test_transform_*`, `test_retired_batch_cannot_be_offered` | 🔨 |
-| SC6 | "EUDR-ready" only if every origin plot has geolocation, a permit and a passed deforestation check | OP, ADR-0010 | `isEudrReady` / `isPlotCompliant` | `test_full_example_scenario`, `test_eudr_ready_reflects_later_failed_check`, `test_compliance_survives_permit_expiry` | 🔨 |
+| SC1 | Only a harvester with a valid permit can create log batches | OP | `mintFromPermit` role, holder and validity checks | `test_only_harvester_mints`, `test_only_permit_holder_mints`, `test_mint_with_expired_permit`; Hardhat `BatchToken.ts`: mintFromPermit "reverts AccessControlUnauthorizedAccount…", "…NotPermitHolder…", "…PermitInvalid…" | ✅ |
+| SC2 | …up to the permitted volume — **per plot** (planned volume from the permit application) | OP, PR, MK935 p.76.4, ADR-0009 | `consumePermitVolume` | `test_mint_within_planned_volume_per_plot`, `test_failed_mint_consumes_nothing`, `test_plot_cannot_have_two_valid_permits`; Hardhat `BatchToken.ts`: "uses up the planned volume per plot…", "reverts PermitVolumeExceeded…" (mock registry; real check is WP1) | 🔨 |
+| SC3 | Plots used for minting must be compliant | OP, PR | `mintFromPermit` → `isPlotCompliant` | `test_mint_requires_compliant_plot`; Hardhat `BatchToken.ts`: "reverts PlotNotCompliant…" | ✅ |
+| SC4 | A batch moves only when the holder sends and the receiver accepts | OP | `offer`/`accept` | §1 BP5 tests, `test_new_offer_replaces_old`; Hardhat `BatchToken.ts`: "a new offer replaces the old one" | ✅ |
+| SC5 | Splits and merges conserve volume; consumed batches are retired | OP | `transform` | `test_transform_*`, `test_retired_batch_cannot_be_offered`; Hardhat `BatchToken.ts`: transform (all), "retired batches cannot be transformed again or offered" | ✅ |
+| SC6 | "EUDR-ready" only if every origin plot has geolocation, a permit and a passed deforestation check | OP, ADR-0010 | `isEudrReady` / `isPlotCompliant` | `test_full_example_scenario`, `test_eudr_ready_reflects_later_failed_check`, `test_compliance_survives_permit_expiry`; Hardhat `BatchToken.ts`: isEudrReady (all) (`isPlotCompliant` is WP1) | 🔨 |
 
 ## 3. EUDR due-diligence data (EUDR Art. 9(1), Annex II) → where it comes from
 
