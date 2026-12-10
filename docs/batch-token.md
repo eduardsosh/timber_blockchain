@@ -64,11 +64,10 @@ so the output looks exactly like `FakeLedger.events()`.
   `contracts/mocks/MockTimberRegistry.sol` (a test-only registry with settable state). Run with
   `cd contracts && npx hardhat test`.
 - `backend/tests/test_ledger_contract.py`: the shared suite, which proves `ChainLedger` behaves
-  like `FakeLedger` (`LEDGER_TEST_CHAIN=1`, needs WP1's registry and deploy script).
+  like `FakeLedger` (`LEDGER_TEST_CHAIN=1`, against a node with contracts from `scripts/deploy.ts`).
 - `contracts/scripts/gas-report.ts` (`npm run gas-report` in `contracts/`): gas per business step
   for the example scenario, printed as a Markdown table (metric M3 in
-  [evaluation.md](evaluation.md)). It uses the real `TimberRegistry` once WP1 is merged and falls
-  back to the mock before that. Only the run with the real registry gives the numbers for the paper.
+  [evaluation.md](evaluation.md)), measured with the real `TimberRegistry`.
 
 ## Limitations (prototype)
 

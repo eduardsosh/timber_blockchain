@@ -48,18 +48,18 @@ Status: done in PR `feature/wp0-foundation` (except the Thu–Fri integration it
 - `dev.py` launcher (`--fake` mode working), `requirements.txt`, `.env.example`, CI workflow (contract tests + backend tests on Linux and Windows).
 - Thu–Fri: wire `dev.py` full mode (node → deploy → seed → server), run end-to-end, review/merge PRs, final README, tag `v1.0`.
 
-### WP1 — `TimberRegistry` contract · owner: _TBD_ · Wed → Thu
+### WP1 — `TimberRegistry` contract · owner: **Raimonds** · Wed → Thu
 Skills: willing to learn Solidity; TypeScript tests.
-Status: done ([timber-registry.md](timber-registry.md)).
+Status: done in PR #13 ([timber-registry.md](timber-registry.md)); the shared suite passes on chain.
 - `TimberRegistry.sol`: roles, participants, plots, permits, checks, `isPlotCompliant`, `latestPermitOf`, `remainingVolume`, `consumePermitVolume` (per plot, callable only by BatchToken; ADR-0009).
 - Tests for every rule and revert in the spec (Hardhat, ethers v6).
-- `scripts/deploy.ts`: deploy both contracts, link them, register the 8 demo accounts, write `contracts/deployments/localhost.json`.
+- `scripts/deploy.ts`: deploy both contracts, link them, register demo accounts 1–7 (0 is the deployer/admin), write `contracts/deployments/localhost.json`.
 - **Thu:** `ChainLedger` registry methods (web3.py) + make the shared suite's registry tests pass on chain.
 
 ### WP2 — `BatchToken` contract · owner: **Matīss** · Wed → Thu
 Skills: willing to learn Solidity; the most logic-heavy package.
-Status: done in PR #10 ([batch-token.md](batch-token.md)), tested against `MockTimberRegistry`; the
-chain run of the shared suite waits for WP1.
+Status: done in PR #10 ([batch-token.md](batch-token.md)), unit-tested against `MockTimberRegistry`;
+with WP1 merged (PR #13) the shared suite also passes on chain.
 - `BatchToken.sol`: ERC-721, `mintFromPermit` (volume per plot), `offer`/`cancelOffer`/`accept`, `transform`, `isEudrReady`, disabled direct transfers.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
 - **Thu:** `ChainLedger` batch methods + `events()` (read logs); `contracts/scripts/gas-report.ts` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).

@@ -1,5 +1,6 @@
 // Gas per business step for the example scenario (metric M3). `npm run gas-report`
-// Uses MockTimberRegistry until TimberRegistry exists; registry steps are then skipped.
+// Uses the real TimberRegistry; the MockTimberRegistry fallback (registry steps skipped) is only
+// for a checkout without it.
 import hre, { network } from "hardhat";
 import type { Contract, ContractTransactionResponse, Signer } from "ethers";
 
