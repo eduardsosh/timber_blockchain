@@ -50,6 +50,7 @@ Status: done in PR `feature/wp0-foundation` (except the Thu–Fri integration it
 
 ### WP1 — `TimberRegistry` contract · owner: _TBD_ · Wed → Thu
 Skills: willing to learn Solidity; TypeScript tests.
+Status: done ([timber-registry.md](timber-registry.md)).
 - `TimberRegistry.sol`: roles, participants, plots, permits, checks, `isPlotCompliant`, `latestPermitOf`, `remainingVolume`, `consumePermitVolume` (per plot, callable only by BatchToken; ADR-0009).
 - Tests for every rule and revert in the spec (Hardhat, ethers v6).
 - `scripts/deploy.ts`: deploy both contracts, link them, register the 8 demo accounts, write `contracts/deployments/localhost.json`.

@@ -36,7 +36,6 @@ python dev.py
 python dev.py --fake
 ```
 
-`--fake` works today; the full chain mode needs the contracts and deploy script (WP1/WP2).
 More: [docs/development.md](docs/development.md).
 
 ## Documentation

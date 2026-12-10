@@ -6,6 +6,7 @@
 | [development.md](development.md) | Setup, running, testing, where each work package plugs in |
 | [architecture.md](architecture.md) | Components, data model, flows, trust model, configuration |
 | [ui.md](ui.md) | Supply-chain UI (WP3): pages per role, endpoints, demo walkthrough, limitations |
+| [timber-registry.md](timber-registry.md) | TimberRegistry (WP1): participants, plots, checks, permits; limitations |
 | [batch-token.md](batch-token.md) | BatchToken (WP2): how minting, custody and transforms work; limitations |
 | [contract-spec.md](contract-spec.md) | Interface agreement: contract functions, rules, errors, events, demo accounts |
 | [work-plan.md](work-plan.md) | Work packages, owners, dependencies, timeline |
