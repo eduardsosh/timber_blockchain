@@ -20,7 +20,7 @@ deliver them.
 |---|---|---|---|
 | M1 | Rule enforcement: share of fraud/error scenarios rejected | shared ledger suite + contract tests — each scenario is a test (over-attribution to a plot, minting without/with expired permit, unilateral transfer, volume added at the sawmill, non-compliant plot, retired batch reuse). Target 100 %. | WP1, WP2 |
 | M2 | Evidence completeness for the demo scenario | DDS generated for E-1/E-2 contains all Art. 9(1) items available in the prototype (see requirements §3); negative scenario correctly *not* EUDR-ready, with reason | WP4 |
-| M3 | Ledger cost per shipment | number of transactions and gas per business step and for the whole A–D → E-1/E-2 scenario (`scripts/gas_report`). On a permissioned network there is no fee; gas is a proxy for compute/storage. | WP2 |
+| M3 | Ledger cost per shipment | number of transactions and gas per business step and for the whole A–D → E-1/E-2 scenario (`contracts/scripts/gas-report.ts`, `npm run gas-report` in `contracts/`). On a permissioned network there is no fee; gas is a proxy for compute/storage. | WP2 |
 | M4 | Manual steps and documents exchanged to compile one DDS, as-is vs to-be | count from the process models ([process-models.md](process-models.md)) for the A–D scenario: requests and replies along the chain vs zero requests in to-be | paper |
 | M5 | Time to compile DDS data | to-be: measured response time of the DDS page; as-is: **estimate** (state the assumption, e.g. per-request turnaround of days) | WP4 + paper |
 | M6 | Adoption threshold | qualitative: which participants must join for a batch to be EUDR-ready (all upstream of it) → network-effect argument, pilot with one sawmill (OP) | paper |

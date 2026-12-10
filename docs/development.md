@@ -61,8 +61,9 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 - Until WP1 is merged, test against `contracts/contracts/mocks/MockTimberRegistry.sol` (write it:
   a simple contract implementing the view functions with settable return values and recording
   `consumePermitVolume(permitId, plotIds, volumes)`).
-- Thursday: `WP2` methods in `chain.py`, incl. `events()`; `scripts/gas_report` (gas used per
-  business step — read `gasUsed` from receipts).
+- Thursday: `WP2` methods in `chain.py`, incl. `events()`; gas report
+  (`contracts/scripts/gas-report.ts`, `npm run gas-report`: gas used per business step from receipts).
+- Status: done, see [batch-token.md](batch-token.md) (how it works, limitations).
 
 ### WP3 — Supply-chain UI  (done — see [ui.md](ui.md), [ADR-0012](decisions/0012-wp3-ui-conventions.md))
 - Routers: `dashboard.py`, `custody.py`, `plots.py`, `harvest.py`, `transform.py`. Form pattern:

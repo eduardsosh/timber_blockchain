@@ -2,9 +2,9 @@
 
 WP0 provides the plumbing (connection, signing with custodial demo keys, decoding Solidity custom
 errors into LedgerError, time travel) and two worked examples (`register_participant`,
-`participant`). The remaining methods are filled in on Thursday:
+`participant`). The remaining methods:
 - WP1: registry methods            (marked "WP1")
-- WP2: batch methods + events()     (marked "WP2")
+- WP2: batch methods + events()     (marked "WP2", done)
 
 Done = `LEDGER_TEST_CHAIN=1 pytest` passes (tests/test_ledger_contract.py against a running node
 with freshly deployed contracts).
@@ -21,6 +21,7 @@ Deployment file (written by contracts/scripts/deploy.ts):
 
 from __future__ import annotations
 
+import functools
 import json
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ from eth_abi import decode as abi_decode
 from eth_account import Account
 from web3 import Web3
 from web3.exceptions import ContractCustomError, ContractLogicError
+from web3.logs import DISCARD
 
 from app import accounts
 from app.ledger.base import (
@@ -41,6 +43,7 @@ from app.ledger.base import (
     Permit,
     Plot,
     Role,
+    Status,
 )
 
 ROLE_IDS: dict[Role, bytes] = {r: Web3.keccak(text=r.value) for r in Role}
@@ -125,7 +128,7 @@ class ChainLedger(LedgerService):
     def _event_args(receipt, contract, event_name: str) -> list[dict[str, Any]]:
         """Decoded args of every `event_name` emitted in `receipt` (e.g. to get a new id)."""
         event = getattr(contract.events, event_name)()
-        return [dict(log["args"]) for log in event.process_receipt(receipt)]
+        return [dict(log["args"]) for log in event.process_receipt(receipt, errors=DISCARD)]
 
     def now(self) -> int:
         return int(self.w3.eth.get_block("latest")["timestamp"])
@@ -201,34 +204,134 @@ class ChainLedger(LedgerService):
 
     # ================================================================== WP2: batches
     def mint_from_permit(self, actor, permit_id, plot_ids, volumes, species, doc_hash) -> int:
-        raise NotImplementedError("WP2")
+        fn = self.batch_token.functions.mintFromPermit(
+            permit_id, list(plot_ids), list(volumes), species, hash_to_bytes(doc_hash)
+        )
+        receipt = self._transact(actor, fn)
+        return int(self._event_args(receipt, self.batch_token, "BatchMinted")[0]["tokenId"])
 
     def offer(self, actor: str, token_id: int, to: str) -> None:
-        raise NotImplementedError("WP2")
+        fn = self.batch_token.functions.offer(token_id, Web3.to_checksum_address(to))
+        self._transact(actor, fn)
 
     def cancel_offer(self, actor: str, token_id: int) -> None:
-        raise NotImplementedError("WP2")
+        self._transact(actor, self.batch_token.functions.cancelOffer(token_id))
 
     def accept(self, actor: str, token_id: int) -> None:
-        raise NotImplementedError("WP2")
+        self._transact(actor, self.batch_token.functions.accept(token_id))
 
     def transform(self, actor, input_ids, outputs: list[Output], doc_hash) -> list[int]:
-        raise NotImplementedError("WP2")
+        fn = self.batch_token.functions.transform(
+            list(input_ids), [(o.species, o.volume) for o in outputs], hash_to_bytes(doc_hash)
+        )
+        receipt = self._transact(actor, fn)
+        args = self._event_args(receipt, self.batch_token, "BatchTransformed")[0]
+        return [int(i) for i in args["outputIds"]]
 
     def get_batch(self, token_id: int) -> Batch:
-        # Note: Batch also needs holder (ownerOf) and pending_offer (pendingOffer → None if 0x0).
-        raise NotImplementedError("WP2")
+        species, volume, parents, origin_plots, permit_id, status, doc_hash = self._call(
+            self.batch_token.functions.getBatch(token_id)
+        )
+        holder = self._call(self.batch_token.functions.ownerOf(token_id))
+        offer = self._call(self.batch_token.functions.pendingOffer(token_id))
+        return Batch(
+            id=token_id,
+            species=species,
+            volume=int(volume),
+            parents=[int(x) for x in parents],
+            origin_plots=[int(x) for x in origin_plots],
+            permit_id=int(permit_id),
+            status=Status(status),
+            doc_hash=bytes_to_hash(doc_hash),
+            holder=Web3.to_checksum_address(holder),
+            pending_offer=None if int(offer, 16) == 0 else Web3.to_checksum_address(offer),
+        )
 
     def batch_count(self) -> int:
-        raise NotImplementedError("WP2")
+        return int(self._call(self.batch_token.functions.batchCount()))
 
     def is_eudr_ready(self, token_id: int) -> bool:
-        raise NotImplementedError("WP2")
+        return bool(self._call(self.batch_token.functions.isEudrReady(token_id)))
 
     def events(self, token_id: int | None = None) -> list[LedgerEvent]:
-        # Domain events from both contracts (see LedgerEvent docstring), sorted by
-        # (block, log_index). Convert bytes32 role ids to Role names like FakeLedger does.
-        raise NotImplementedError("WP2")
+        logs = self.w3.eth.get_logs(
+            {
+                "fromBlock": 0,
+                "toBlock": "latest",
+                "address": [self.registry.address, self.batch_token.address],
+            }
+        )
+        out: list[LedgerEvent] = []
+        timestamps: dict[int, int] = {}
+        for log in sorted(logs, key=lambda x: (x["blockNumber"], x["logIndex"])):
+            if not log["topics"]:
+                continue
+            event = self._domain_events.get((log["address"].lower(), bytes(log["topics"][0])))
+            if event is None:
+                continue
+            decoded = event().process_log(log)
+            args = {k: _event_value(k, v) for k, v in decoded["args"].items()}
+            if token_id is not None and not _mentions(args, token_id):
+                continue
+            block = int(log["blockNumber"])
+            if block not in timestamps:
+                timestamps[block] = int(self.w3.eth.get_block(block)["timestamp"])
+            out.append(
+                LedgerEvent(
+                    name=decoded["event"],
+                    args=args,
+                    block=block,
+                    timestamp=timestamps[block],
+                    tx_hash="0x" + bytes(log["transactionHash"]).hex(),
+                    log_index=int(log["logIndex"]),
+                )
+            )
+        return out
+
+    @functools.cached_property
+    def _domain_events(self) -> dict[tuple[str, bytes], Any]:
+        # (address, topic0) -> event
+        out = {}
+        for contract in (self.registry, self.batch_token):
+            for entry in contract.abi:
+                if entry.get("type") == "event" and entry["name"] in DOMAIN_EVENTS:
+                    types = ",".join(_canonical_type(i) for i in entry["inputs"])
+                    topic = bytes(Web3.keccak(text=f"{entry['name']}({types})"))
+                    out[(contract.address.lower(), topic)] = getattr(contract.events, entry["name"])
+        return out
+
+
+DOMAIN_EVENTS = frozenset(
+    {
+        "ParticipantRegistered",
+        "PlotRegistered",
+        "CheckRecorded",
+        "PermitRecorded",
+        "BatchMinted",
+        "TransferOffered",
+        "OfferCancelled",
+        "TransferAccepted",
+        "BatchTransformed",
+    }
+)
+
+
+def _event_value(name: str, value: Any) -> Any:
+    if name == "role":
+        return ROLE_BY_ID[bytes(value)].value
+    if isinstance(value, bytes):
+        return bytes_to_hash(value)
+    if isinstance(value, (list, tuple)):
+        return [int(v) for v in value]
+    return value
+
+
+def _mentions(args: dict[str, Any], token_id: int) -> bool:
+    return (
+        args.get("tokenId") == token_id
+        or token_id in args.get("inputIds", ())
+        or token_id in args.get("outputIds", ())
+    )
 
 
 def _canonical_type(inp: dict) -> str:

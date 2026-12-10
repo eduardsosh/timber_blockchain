@@ -59,7 +59,7 @@ Skills: willing to learn Solidity; TypeScript tests.
 Skills: willing to learn Solidity; the most logic-heavy package.
 - `BatchToken.sol`: ERC-721, `mintFromPermit` (volume per plot), `offer`/`cancelOffer`/`accept`, `transform`, `isEudrReady`, disabled direct transfers.
 - `MockTimberRegistry.sol` for tests; tests for every rule (volume conservation, origin-plot union, retired inputs, offer rules).
-- **Thu:** `ChainLedger` batch methods + `events()` (read logs); `scripts/gas_report` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).
+- **Thu:** `ChainLedger` batch methods + `events()` (read logs); `contracts/scripts/gas-report.ts` — gas per business step for the paper's results section (metric M3 in `evaluation.md`).
 
 ### WP3 — Supply-chain UI · owner: **Kristiāns** · Wed → Thu
 Skills: HTML/CSS, a bit of Python (Jinja templates, FastAPI routes). Works on `--fake` until Thu.
