@@ -91,5 +91,8 @@ so the output looks exactly like `FakeLedger.events()`.
   snapshot at the time of export. ADR-0010 explains why permit expiry is deliberately ignored.
 - **No reversal.** A wrong mint or transform cannot be undone on-chain. Corrections would need an
   admin "void" flow, which is out of scope for v1.
+- **Event reads are not indexed.** `ChainLedger.events()` fetches every log from block 0 on each
+  call, and the trace page calls it once per batch in the tree. Fine for the demo chain; a real
+  deployment would use an indexer (or a block-range cache).
 - **No access control on reads.** Everything on the ledger is readable by every participant
   ([ADR-0005](decisions/0005-on-chain-off-chain-split.md): commercial data stays off-chain).

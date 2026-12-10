@@ -106,18 +106,19 @@ contracts/              Hardhat project
   contracts/            TimberRegistry.sol, BatchToken.sol, interfaces/, mocks/
   test/                 contract tests
   scripts/deploy.ts     deploys + writes contracts/deployments/localhost.json (git-ignored)
+  scripts/gas-report.ts gas per business step (`npm run gas-report`, metric M3)
 backend/
   app/main.py           FastAPI app
   app/ledger/           base.py (interface), fake.py, chain.py
   app/oracles/          mock State Forest Service + satellite check
   app/services/         trace.py, dds.py
-  app/documents.py      off-chain document store (SHA-256)  [WP4; WP3 routes use its store/store_json helpers]
+  app/documents.py      off-chain DocumentStore (SHA-256); routes get it via get_documents  [WP4]
   app/accounts.py       demo companies + custodial Hardhat keys
   app/web.py            templates, render(), current_account, NAV, error messages
   app/dev_seed.py       minimal demo data (plots A–D, L-17, L-22)
   app/routes/, templates/, static/   (htmx.min.js vendored)
   tests/                pytest; test_ledger_contract.py runs against fake and chain
-scripts/                demo_scenario.py, gas report
+scripts/                demo_scenario.py (runs backend/app/demo_scenario.py)
 .docs/                  course PDFs — LOCAL ONLY, git-ignored, never commit
 ```
 
