@@ -10,7 +10,7 @@ and auditors still need to verify that a document was not changed after the fact
 ## Decision
 On-chain: participants, roles, plots (geometry hash + label), permits, check results, batches,
 custody and transformation events, SHA-256 hashes of documents. Off-chain: the files themselves,
-stored by the backend under `backend/data/uploads/<sha256>`. Anyone holding a file can verify it
+stored by the backend under `backend/data/documents/<sha256>.bin` (`app/documents.py`). Anyone holding a file can verify it
 against the on-chain hash (the UI offers a "verify document" action).
 
 ## Consequences

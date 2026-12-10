@@ -3,9 +3,9 @@ batch ("register truckload") from a permit.
 
 Permit import (ADR-0011, ADR-0012): the harvester types a permit number; the mock registry
 (app.oracles.permit_registry, WP4) returns its record (plots + planned volume per plot, ADR-0009);
-the backend writes it on-chain through the `oracle` account (`recordPermit`). The permit document
-is `{"permit": "<number>"}` in canonical JSON (same as dev_seed), so the on-chain `docHash` also
-identifies the permit number.
+`permit_registry.import_permit` stores the permit document (JSON, includes the number) and writes
+it on-chain through the `oracle` account (`recordPermit`); the number shown in the UI is read back
+from that document.
 """
 
 from __future__ import annotations

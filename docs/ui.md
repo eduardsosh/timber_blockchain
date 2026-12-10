@@ -45,7 +45,7 @@ pages to `NAV` in `backend/app/web.py`.
   `error_detail` adds context, e.g. "Requested 6 m³, remaining 5 m³." Form pages show errors
   inline and keep what the user entered. HTMX actions show them in `#flash`.
 - **Documents:** uploads and generated records go through `app/documents.py` into
-  `DATA_DIR/uploads/`. Only hashes go on-chain.
+  `DATA_DIR/documents/` (WP4's content-addressed store). Only hashes go on-chain.
 - **Mock oracles:** plot registration triggers the satellite check, and permit import writes the
   permit, both through the `oracle` account. The UI labels them as mocks.
 - **Tests:** `backend/tests/test_ui_flows.py` runs every flow on the seeded fake, including the

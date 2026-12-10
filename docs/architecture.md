@@ -50,7 +50,7 @@ flowchart LR
 | `FakeLedger` | `backend/app/ledger/fake.py` | In-memory implementation enforcing the same rules in Python. Lets UI/service work proceed without a chain; also the executable spec. |
 | `ChainLedger` | `backend/app/ledger/chain.py` | web3.py implementation: sends transactions signed with the actor's demo key, reads views and events. |
 | Mock oracles | `backend/app/oracles/` | `permit_registry.py` (State Forest Service) and `satellite.py` (2020 cut-off check). Deterministic fake data. Write results on-chain through the oracle account. |
-| Documents | `backend/app/documents.py` | Stores uploaded files under `backend/data/uploads/<sha256>`, returns the hash that goes on-chain, verifies a file against a hash. |
+| Documents | `backend/app/documents.py` | Content-addressed store: files under `backend/data/documents/<sha256>.bin` (re-hashed on read), returns the hash that goes on-chain, download, verifies a file against the on-chain hashes (`/documents/verify`). |
 | Trace / DDS | `backend/app/services/trace.py`, `dds.py` | Walks parents to origin plots, builds the provenance tree and the DDS data (JSON + printable HTML). |
 | Web UI | `backend/app/routes/`, `backend/app/templates/` | Server-rendered pages, HTMX for partial updates. No JS build step. |
 | Dev launcher | `dev.py` | One command: start Hardhat node, deploy, seed, start the web server. `--fake` skips the chain. |
