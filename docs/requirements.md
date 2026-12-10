@@ -65,9 +65,9 @@ Summarised from Art. 9(1); verify the wording against EUR-Lex before quoting it 
 |---|---|---|---|---|
 | NF1 | Permissioned ledger run by the participating companies | OP | role-based permissioning in contracts; Besu argued for production (ADR-0002) | ✅ design / ⏳ network |
 | NF2 | Commercial data stays private; only hashes on-chain | OP | ADR-0005 | ✅ design |
-| NF3 | Records tied to official sources and counter-signed (oracle problem) | OP, PR | oracle account for VMD + satellite data (ADR-0011), two-sided handovers | 🔨 |
+| NF3 | Records tied to official sources and counter-signed (oracle problem) | OP, PR | only the `ORACLE` account records permits and checks (ADR-0011; tests `test_only_oracle_records_check`, `TimberRegistry.ts` recordPermit/recordCheck role reverts); two-sided handovers (§1 BP5); limits in [evaluation.md §5](evaluation.md#5-scope-and-limitations) | ✅ design / ⏳ real VMD and satellite integration |
 | NF4 | Easy to run on Linux and Windows | team | `dev.py`, CI on Ubuntu + Windows | ✅ |
-| NF5 | Measurable results for the paper | CG | [evaluation.md](evaluation.md) | 🔨 |
+| NF5 | Measurable results for the paper | CG | [evaluation.md §3](evaluation.md#3-results): M1–M5 measured or estimated, M6 argued in the paper | ✅ |
 | NF6 | Process and use-case diagrams | CG | [process-models.md](process-models.md) | ✅ |
 
 ## 5. Deviations from the one-pager / presentation

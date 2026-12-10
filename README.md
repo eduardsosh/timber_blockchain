@@ -7,7 +7,9 @@ to export and compiles the evidence for an EU Deforestation Regulation due dilig
 Each batch of wood is a token; smart contracts enforce permits, two-sided custody handovers,
 volume conservation at the sawmill, and the "EUDR-ready" check.
 
-> Status: under construction — see [docs/work-plan.md](docs/work-plan.md).
+> Status: **v1.0** — complete prototype. The example scenario (plots A–D → E-1/E-2) runs end to end on
+> the local chain; results are in [docs/evaluation.md](docs/evaluation.md), scope and limitations in
+> [§5](docs/evaluation.md#5-scope-and-limitations) there.
 
 ## Stack
 
