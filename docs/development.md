@@ -82,8 +82,9 @@ cd backend && LEDGER_TEST_CHAIN=1 python -m pytest tests/test_ledger_contract.py
 - Oracle actions (mocks) in `backend/app/oracles/`: `satellite.check_plot` (check + stored
   evidence report + `recordCheck`) and `permit_registry.import_permit` (stored permit document +
   `recordPermit`). The UI routes (`plots.py`, `harvest.py`) and the seed scripts all call these.
-- `backend/app/documents.py`: `DocumentStore` (content-addressed, `DATA_DIR/documents/`); the
-  module helpers `store`, `store_json`, `path_for` are used by the WP3 routes.
+- `backend/app/documents.py`: `DocumentStore` (content-addressed, `DATA_DIR/documents/`). The
+  web app creates one at startup; routes get it with `get_documents(request)`, seed scripts with
+  `default_store()`.
 - `backend/app/services/trace.py`, `dds.py` + `routes/evidence.py` (trace page named `trace`,
   DDS, auditor view, documents/verify).
 - Demo data: `backend/app/demo_scenario.py` (`SEED=full`, used by `dev.py`), runnable headless via

@@ -62,12 +62,10 @@ def test_permit_import_records_document_hash(ledger, docs):
 
 
 def test_permit_import_needs_registered_plots_and_known_number(ledger, docs):
-    with pytest.raises(LedgerError) as e:
+    with pytest.raises(permit_registry.PermitImportError, match="not registered"):
         permit_registry.import_permit(ledger, docs, "P-0815")
-    assert e.value.code == "UnknownPlot"
-    with pytest.raises(LedgerError) as e:
+    with pytest.raises(permit_registry.PermitImportError, match="no permit"):
         permit_registry.import_permit(ledger, docs, "P-nope")
-    assert e.value.code == "UnknownPermitNumber"
 
 
 def test_satellite_evidence_report_hash_on_chain(ledger, docs):
@@ -190,7 +188,8 @@ def test_trace_page_shows_reasons_for_not_ready(client):
 
 def test_haulier_cannot_open_dds(client):
     login(client, "haulier")
-    assert client.get("/dds/4").status_code == 400
+    r = client.get("/dds/4")
+    assert r.status_code == 403 and "only available to the exporter and the auditor" in r.text
 
 
 def test_auditor_audit_view(client):

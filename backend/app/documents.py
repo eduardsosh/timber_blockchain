@@ -13,12 +13,15 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 
 from app.hashing import sha256_hex
 from app.ledger.base import ZERO_HASH, LedgerService
+
+if TYPE_CHECKING:
+    from app.config import Settings
 
 HASH_RE = re.compile(r"^0x[0-9a-f]{64}$")
 
@@ -107,34 +110,17 @@ class DocumentStore:
         return out
 
 
-def default_store() -> DocumentStore:
-    """The store under DATA_DIR/documents — shared by the web app and the seed scripts."""
+def default_store(settings: Settings | None = None) -> DocumentStore:
+    """The one store, under DATA_DIR/documents. The web app creates it once at startup
+    (`app.state.documents`, reached via `get_documents`); seed scripts run outside the app call
+    this directly."""
     from app.config import get_settings
 
-    return DocumentStore(get_settings().data_dir / "documents")
-
-
-# --- module-level helpers used by the WP3 routes (plots, harvest, transform) -------------------
-def store(data: bytes, name: str = "upload") -> str:
-    """Save bytes in the default store under their hash; returns "0x" + 64 hex. Idempotent."""
-    return default_store().put(data, name)
-
-
-def store_json(obj: Any, name: str = "document.json") -> str:
-    """Store a JSON record in canonical form, so the file hash == app.hashing.sha256_json(obj)."""
-    return default_store().put_json(obj, name)
-
-
-def path_for(doc_hash: str) -> Path | None:
-    """Local file for a hash if it is stored here and still matches the hash, else None."""
-    try:
-        store_ = default_store()
-        return store_._path(doc_hash) if store_.status(doc_hash) == "verified" else None
-    except ValueError:
-        return None
+    return DocumentStore((settings or get_settings()).data_dir / "documents")
 
 
 def get_documents(request: Request) -> DocumentStore:
+    """The web app's document store (FastAPI dependency, or call it with the request)."""
     return request.app.state.documents
 
 

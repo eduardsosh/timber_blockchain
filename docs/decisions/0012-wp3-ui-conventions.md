@@ -1,6 +1,6 @@
 # 0012. Supply-chain UI conventions and WP3 integration decisions
 
-- Status: Accepted; items 6, 7 and 10 amended by WP4 (see the note at the end)
+- Status: Accepted; items 4, 6, 7 and 10 amended by WP4 (see the note at the end)
 - Date: 2026-12-08
 
 ## Context
@@ -61,8 +61,8 @@ what). The details are in [`docs/ui.md`](../ui.md).
 10. **`app/documents.py`** was created by WP3 as a minimal store. **WP4 owns it** and replaced it
    with a content-addressed `DocumentStore` (files under `DATA_DIR/documents/<sha256 without
    0x>.bin` plus a `.name` file with the original filename, re-hashed on read), download and
-   verification. The module-level helpers `store(bytes)`, `store_json(obj)` and `path_for(hash)`
-   used by the WP3 routes are kept and write to the same store.
+   verification. The app holds one store (`app.state.documents`); every route, WP3's included,
+   gets it with `documents.get_documents(request)`.
 
 **Custody and transform**
 11. The offer form lists only participants with custody roles (harvester, haulier, sawmill,
@@ -98,6 +98,8 @@ what). The details are in [`docs/ui.md`](../ui.md).
 
 ## Amendment (WP4, PR #9)
 WP4 changed three formats in one go, as the consequences above require: the store location
-(item 10), the satellite evidence report (item 6) and the permit document (item 7). The items
+(item 10), the satellite evidence report (item 6) and the permit document (item 7). WP4 also made
+one exception to item 4: the DDS pages are restricted to the exporter and the auditor
+(ADR-0013). The items
 above describe the current state; how the evidence is used for trace and DDS is in
 [ADR-0013](0013-evidence-derivations.md) and [tracing-and-dds.md](../tracing-and-dds.md).

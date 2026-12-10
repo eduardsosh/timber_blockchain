@@ -17,9 +17,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from app import documents
 from app.accounts import DemoAccount
 from app.dev_seed import demo_plot_geojson
+from app.documents import get_documents
 from app.ledger.base import LedgerError, LedgerService
 from app.oracles import satellite
 from app.web import FormError, current_account, flash, get_ledger, render
@@ -88,17 +88,18 @@ async def register_plot(
     me: DemoAccount = Depends(current_account),
     ledger: LedgerService = Depends(get_ledger),
 ):
+    docs = get_documents(request)
     data = await geojson.read() if geojson is not None else b""
     try:
         feature = parse_geojson(data)
         label = label.strip() or str(feature["properties"].get("label") or "").strip()
         if not label:
             raise FormError("Enter a label (e.g. the cadastral number).")
-        geo_hash = documents.store_json(feature)
+        geo_hash = docs.put_json(feature, f"{label}.geojson")
         plot_id = ledger.register_plot(me.key, geo_hash, label)
     except (FormError, LedgerError) as e:
         return _page(request, ledger, me, status_code=400, error=e, label=label)
-    passed = satellite.check_plot(ledger, documents.default_store(), plot_id).passed
+    passed = satellite.check_plot(ledger, docs, plot_id).passed
     if passed:
         flash(request, f"Plot “{label}” registered (#{plot_id}). Deforestation check passed.")
     else:
