@@ -8,10 +8,10 @@ from fastapi.responses import RedirectResponse, Response
 from app.accounts import DemoAccount
 from app.documents import DocumentStore, get_documents, normalize_hash, on_chain_hashes
 from app.hashing import sha256_hex
-from app.ledger.base import LedgerError, LedgerService, Role
+from app.ledger.base import LedgerService, Role
 from app.services.dds import compile_dds
 from app.services.trace import trace_batch
-from app.web import current_account, get_ledger, render
+from app.web import Forbidden, current_account, get_ledger, render
 
 router = APIRouter()
 
@@ -20,7 +20,7 @@ DDS_ROLES = (Role.EXPORTER, Role.AUDITOR)
 
 def _require(me: DemoAccount, *roles: Role) -> None:
     if me.role not in roles:
-        raise LedgerError("AccessControlUnauthorizedAccount", f"{me.name} may not do this")
+        raise Forbidden("DDS data is only available to the exporter and the auditor.")
 
 
 # ------------------------------------------------------------------ trace

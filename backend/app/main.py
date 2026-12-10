@@ -11,17 +11,17 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.documents import DocumentStore
+from app.documents import default_store
 from app.ledger import LedgerError, create_ledger
 from app.routes import auth, custody, dashboard, evidence, harvest, plots, transform
-from app.web import NotLoggedIn, render
+from app.web import Forbidden, NotLoggedIn, render
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = app.state.settings
     app.state.ledger = create_ledger(settings)
-    app.state.documents = DocumentStore(settings.data_dir / "documents")
+    app.state.documents = default_store(settings)
     if settings.ledger == "fake" and settings.seed:
         if settings.seed_full:
             from app.demo_scenario import run
@@ -52,6 +52,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(NotLoggedIn)
     async def _not_logged_in(request: Request, exc: NotLoggedIn):
         return RedirectResponse("/login", status_code=303)
+
+    @app.exception_handler(Forbidden)
+    async def _forbidden(request: Request, exc: Forbidden):
+        return render(request, "error.html", status_code=403, error=exc)
 
     @app.exception_handler(LedgerError)
     async def _ledger_error(request: Request, exc: LedgerError):

@@ -82,6 +82,13 @@ class NotLoggedIn(Exception):
     """Raised by `current_account`; main.py turns it into a redirect to /login."""
 
 
+class Forbidden(Exception):
+    """A page restricted to some roles was opened by another role (UI rule, not a contract rule;
+    ADR-0013). main.py renders it as a 403 error page."""
+
+    code = None
+
+
 class FormError(Exception):
     """Invalid user input caught before calling the ledger (e.g. "abc" as a volume).
     Rendered like a LedgerError by `_error.html`, but has no contract error code."""

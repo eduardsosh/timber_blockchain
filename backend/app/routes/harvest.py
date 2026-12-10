@@ -13,8 +13,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from app import documents
 from app.accounts import DemoAccount
+from app.documents import DocumentStore, get_documents
 from app.ledger.base import LedgerError, LedgerService, Permit
 from app.oracles import permit_registry
 from app.web import FormError, current_account, flash, get_ledger, m3_exact, parse_m3, render
@@ -24,13 +24,12 @@ router = APIRouter()
 SPECIES = ["spruce logs", "pine logs", "birch logs", "aspen logs", "black alder logs", "oak logs"]
 
 
-def permit_numbers(ledger: LedgerService) -> dict[str, str]:
+def permit_numbers(ledger: LedgerService, docs: DocumentStore) -> dict[str, str]:
     """docHash -> permit number for every permit on the ledger, read from the permit documents."""
-    store = documents.default_store()
     return {
         p.doc_hash: str(doc["number"])
         for p in ledger.list_permits()
-        if (doc := store.get_json(p.doc_hash)) and "number" in doc
+        if (doc := docs.get_json(p.doc_hash)) and "number" in doc
     }
 
 
@@ -39,7 +38,7 @@ def my_permits(ledger: LedgerService, me: DemoAccount) -> list[Permit]:
     return [p for p in ledger.list_permits() if p.harvester.lower() == mine]
 
 
-def import_permit(ledger: LedgerService, me: DemoAccount, number: str) -> int:
+def import_permit(ledger: LedgerService, docs: DocumentStore, me: DemoAccount, number: str) -> int:
     """Look the permit up in the mock registry and record it on-chain via the oracle account
     (permit_registry.import_permit stores the permit document and records its hash)."""
     number = number.strip().upper()
@@ -48,7 +47,7 @@ def import_permit(ledger: LedgerService, me: DemoAccount, number: str) -> int:
         raise FormError(f"Permit “{number}” was not found in the State Forest Service registry.")
     if record.holder_key != me.key:
         raise FormError(f"Permit {number} was issued to a different harvester.")
-    if number in permit_numbers(ledger).values():
+    if number in permit_numbers(ledger, docs).values():
         raise FormError(f"Permit {number} has already been imported.")
     registered = {p.label for p in ledger.list_plots()}
     missing = [lbl for lbl in record.planned_volumes if lbl not in registered]
@@ -57,7 +56,7 @@ def import_permit(ledger: LedgerService, me: DemoAccount, number: str) -> int:
             f"Permit {number} covers plots that are not registered yet: {', '.join(missing)}. "
             "The forest owner must register them first."
         )
-    return permit_registry.import_permit(ledger, documents.default_store(), number)
+    return permit_registry.import_permit(ledger, docs, number)
 
 
 # ---------------------------------------------------------------------- permits
@@ -69,7 +68,7 @@ def _permits_page(request, ledger, me, status_code=200, **extra):
         status_code=status_code,
         permits=permits,
         valid={p.id: ledger.is_permit_valid(p.id) for p in permits},
-        numbers=permit_numbers(ledger),
+        numbers=permit_numbers(ledger, get_documents(request)),
         known=sorted(permit_registry.PERMITS),
         **extra,
     )
@@ -94,7 +93,7 @@ def permits_import(
     try:
         if not number.strip():
             raise FormError("Enter a permit number, e.g. P-0815.")
-        permit_id = import_permit(ledger, me, number)
+        permit_id = import_permit(ledger, get_documents(request), me, number)
     except (FormError, LedgerError) as e:
         return _permits_page(request, ledger, me, status_code=400, error=e, number=number)
     flash(request, f"Permit {number.strip().upper()} imported as permit #{permit_id}.")
@@ -119,7 +118,7 @@ def _mint_page(request, ledger, me, permit_id: int | None, status_code=200, **ex
         selected=selected,
         plots=plots,
         compliant={p.id: ledger.is_plot_compliant(p.id) for p in plots},
-        numbers=permit_numbers(ledger),
+        numbers=permit_numbers(ledger, get_documents(request)),
         species_options=SPECIES,
         remaining_total=remaining_total,
         form=extra.pop("form", {}),
@@ -174,11 +173,12 @@ async def mint(
         plot_ids, litres = parse_plot_volumes(plots, volumes)
         if not note_number.strip():
             raise FormError("Enter the delivery note number.")
+        docs = get_documents(request)
         data = await note_file.read() if note_file is not None else b""
         if data:
-            doc_hash = documents.store(data)
+            doc_hash = docs.put(data, note_file.filename or "delivery-note")
         else:
-            doc_hash = documents.store_json(
+            doc_hash = docs.put_json(
                 {
                     "type": "delivery-note",
                     "number": note_number.strip(),

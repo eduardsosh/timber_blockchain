@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from app import documents
 from app.accounts import DemoAccount
+from app.documents import get_documents
 from app.ledger.base import Batch, LedgerError, LedgerService, Output
 from app.web import FormError, current_account, flash, get_ledger, parse_m3, render
 
@@ -92,11 +92,12 @@ async def transform(
         outputs = parse_outputs(out_species, out_volume)
         if not report_number.strip():
             raise FormError("Enter the sawing report number.")
+        docs = get_documents(request)
         data = await report_file.read() if report_file is not None else b""
         if data:
-            doc_hash = documents.store(data)
+            doc_hash = docs.put(data, report_file.filename or "sawing-report")
         else:
-            doc_hash = documents.store_json(
+            doc_hash = docs.put_json(
                 {
                     "type": "sawing-report",
                     "number": report_number.strip(),

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from app import accounts
 from app.documents import DocumentStore
-from app.ledger.base import LedgerError, LedgerService
+from app.ledger.base import LedgerService
 
 ISSUER = "Valsts meža dienests (MOCK oracle)"
 LEGAL_BASIS = "MK noteikumi Nr. 935 'Noteikumi par koku ciršanu mežā'"
@@ -36,6 +36,11 @@ PERMITS: dict[str, PermitRecord] = {
     "P-1044": PermitRecord("P-1044", {"Plot F (FAIL)": 10_000}, 365),
     "P-1107": PermitRecord("P-1107", {"Plot G": 12_000}, 365),
 }
+
+
+class PermitImportError(ValueError):
+    """The mock registry cannot import a permit (unknown number, plots not registered yet).
+    Not a LedgerError: those carry contract error names only (docs/contract-spec.md)."""
 
 
 def lookup(number: str) -> PermitRecord | None:
@@ -66,13 +71,13 @@ def import_permit(ledger: LedgerService, docs: DocumentStore, number: str) -> in
     Returns the on-chain permit id."""
     rec = lookup(number)
     if rec is None:
-        raise LedgerError("UnknownPermitNumber", f"no permit {number!r} in the registry")
+        raise PermitImportError(f"no permit {number!r} in the registry")
     by_label: dict[str, int] = {}
     for plot in ledger.list_plots():
         by_label.setdefault(plot.label, plot.id)
     missing = [label for label in rec.planned_volumes if label not in by_label]
     if missing:
-        raise LedgerError("UnknownPlot", f"plot(s) not registered yet: {', '.join(missing)}")
+        raise PermitImportError(f"plot(s) not registered yet: {', '.join(missing)}")
     doc = permit_document(rec, ledger.now())
     return ledger.record_permit(
         "oracle",

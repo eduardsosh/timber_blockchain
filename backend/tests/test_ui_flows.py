@@ -146,14 +146,13 @@ def test_register_plot_runs_satellite_check(client):
 
 
 def test_register_plot_stores_geometry_off_chain(client):
-    from app import documents
-
     login(client, "forest_owner")
     upload(client, client.get("/plots/sample.geojson").json(), "Plot E")
     plot = ledger(client).get_plot(5)
-    stored = documents.path_for(plot.geo_hash)
-    assert stored is not None and json.loads(stored.read_bytes())["geometry"]["type"] == "Polygon"
-    assert documents.path_for(plot.evidence_hash) is not None  # check evidence report
+    docs = client.app.state.documents
+    stored = docs.get_json(plot.geo_hash)
+    assert stored is not None and stored["geometry"]["type"] == "Polygon"
+    assert docs.status(plot.evidence_hash) == "verified"  # check evidence report
 
 
 def test_register_plot_failing_check(client):
